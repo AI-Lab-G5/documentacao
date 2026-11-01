@@ -1,0 +1,28 @@
+{
+  "manual_preparation": true,
+  "project": "demo-carbontrace",
+  "results": [
+    {
+      "check": "sem token",
+      "method": "GET",
+      "path": "/v1/unidades",
+      "expected_status": 401,
+      "actual_status": 401,
+      "body": {
+        "detail": "Authorization: Bearer <id_token> e obrigatorio."
+      }
+    },
+    {
+      "check": "preparacao manual do catalogo",
+      "exit_code": 0
+    },
+    {
+      "check": "login no Auth Emulator",
+      "company": "empresa-a",
+      "actual_status": 400,
+      "error": "EMAIL_NOT_FOUND",
+      "note": "Emulator starts as demo-no-project; manually provisioned account uses demo-carbontrace."
+    }
+  ],
+  "authenticated_flow": "not executed"
+}

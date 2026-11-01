@@ -1,16 +1,18 @@
 # Índice de Registos de Decisão de Arquitetura (ADR)
 
-Revisão de escopo de 23/10/2026, sincronizada com as 10 issues e o recorte J1-J3 em 25/10/2026. Cada ADR registra contexto, decisão, alternativas, consequências, riscos e gatilho de revisão. O [ADR-008](ADR-008-recorte-crud.md) mantém as cinco jornadas e registra o corte de perfis/fluxos. Decisão documentada não comprova implementação.
+Os ADRs explicam por que o CarbonTrace adota certas regras e tecnologias. Cada registro apresenta o problema considerado, a decisão, as alternativas e as consequências. Use-os para entender a arquitetura e avaliar uma mudança sem depender do histórico das sprints.
 
-| Número | Título | Status | Resumo (Para o PO) |
-| :--- | :--- | :--- | :--- |
-| [ADR-001](ADR-001-stack-principal.md) | Stack principal | Mantida/revisada | Reaproveitar FastAPI, React e Firebase evita migração durante o ciclo e concentra esforço nas jornadas. |
-| [ADR-002](ADR-002-autenticacao.md) | Autenticação e autorização | Revisada; implementação a verificar | Login individual preserva autoria; um perfil reduz fluxos sem abrir dados de outra empresa. |
-| [ADR-003](ADR-003-persistencias.md) | Persistência | Revisada; implementação a verificar | Revisões e snapshots preservam o anterior; strings decimais evitam perder precisão no armazenamento. |
-| [ADR-004](ADR-004-estrategia-testes.md) | Estratégia de testes | Revisada; execução a verificar | Testes ligam critérios a resultados reproduzíveis, sem confundir documento ou CI TODO com software validado. |
-| [ADR-005](ADR-005-fatores-imutaveis.md) | Fatores e metodologia | Revisada; implementação a verificar | Manter A depois de B permite explicar o cálculo antigo, sem tela de publicação ou hashes obrigatórios. |
-| [ADR-006](ADR-006-idempotencia.md) | Idempotência e identificação | Revisada; implementação a verificar | Chave de negócio evita duplicatas no CP2; operação de 24h/revisão-base são desenho posterior para correções concorrentes. |
-| [ADR-007](ADR-007-arimetica-decimal.md) | Decimal e arredondamento | Mantida/alinhada | Uma regra de precisão e apresentação evita divergência entre unidades, rede e exportação. |
-| [ADR-008](ADR-008-recorte-crud.md) | Recorte CRUD com requisitos originais | Produto aprovado; implementação pendente | Cortar perfis e fechamento preservando versões, rede e relatórios reduz escopo sem descaracterizar a proposta. |
+| Registro | Pergunta respondida |
+| --- | --- |
+| [ADR-001: stack principal](ADR-001-stack-principal.md) | Como a interface, a API e os serviços sustentam as jornadas? |
+| [ADR-002: autenticação e autorização](ADR-002-autenticacao.md) | Como identificar o funcionário e separar os dados das empresas? |
+| [ADR-003: persistência](ADR-003-persistencias.md) | Como manter o consumo atual e preservar os registros anteriores? |
+| [ADR-004: estratégia de testes](ADR-004-estrategia-testes.md) | Quais verificações demonstram cálculo, histórico e isolamento? |
+| [ADR-005: fatores e metodologia](ADR-005-fatores-imutaveis.md) | Como um fator novo pode coexistir com um cálculo antigo? |
+| [ADR-006: idempotência](ADR-006-idempotencia.md) | Como reenviar uma operação e tratar edições simultâneas sem perder dados? |
+| [ADR-007: precisão e arredondamento](ADR-007-arimetica-decimal.md) | Quais valores são somados e como os resultados são apresentados? |
+| [ADR-008: recorte do produto](ADR-008-recorte-crud.md) | O que foi simplificado no MVP e quais jornadas foram preservadas? |
 
-Registro original dos ADRs 001-007 em 16/10/2026, atribuído ao Tech Lead (Grupo 05); texto anterior preservado no histórico Git. Mudanças nos requisitos técnicos dos checkpoints dependem do tutor. As decisões atuais orientam o alvo, não modificam automaticamente a API de CarbonTrace.
+Os registros 001 a 007 foram originalmente propostos em 16/10/2026 pelo Tech Lead do Grupo 05. A revisão de escopo de 23/10 foi consolidada pelo ADR-008, com planejamento de entregas registrado em 25/10. Cada arquivo conserva a atribuição e o status da decisão. A reescrita textual não aprova novas regras nem comprova implementação.
+
+Para conhecer o progresso, consulte a [rastreabilidade](../backlog/rastreabilidade.md). A numeração dos ADRs no repositório de código é local e não corresponde automaticamente à numeração daqui. Compare os assuntos e o conteúdo antes de associar dois registros pelo número.

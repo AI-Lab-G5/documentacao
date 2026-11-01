@@ -1,32 +1,39 @@
 # ADR-001: Stack principal
 
+Este registro explica como as tecnologias escolhidas sustentam a coleta de consumos, o cálculo e a consulta de resultados do CarbonTrace.
+
 ## Status
 
-Registro original: Proposto (16/10/2026) - Autor: Tech Lead (Grupo 05).
-Revisado em 23/10/2026 conforme [ADR-008](ADR-008-recorte-crud.md). A stack é mantida; implementação e operação devem ser comprovadas pelas entregas.
+Registro original proposto em 16/10/2026, atribuído ao Tech Lead do Grupo 05. A escolha foi mantida na revisão de escopo de 23/10, conforme o [ADR-008](ADR-008-recorte-crud.md). O [acompanhamento da aplicação](../backlog/rastreabilidade.md) distingue os componentes encontrados no código dos serviços ainda sem evidência de operação.
 
 ## Contexto
 
-O CarbonTrace precisa entregar cinco jornadas em um ciclo curto, com cálculo reproduzível, precisão decimal e baixo custo de infraestrutura. A base existente já utiliza Python/FastAPI, React/TypeScript e Firebase. Mudar de linguagem, framework ou banco durante o recorte consumiria tempo de integração e testes sem resolver a complexidade principal, que estava nos perfis e fluxos de negócio.
+O projeto precisa conectar cinco jornadas, preservar cálculos anteriores e operar com orçamento limitado. A base utiliza Python, FastAPI, React, TypeScript e Firebase. Migrar essa base exigiria repetir integração e testes, enquanto a maior complexidade de produto estava nos perfis e fluxos de aprovação.
 
-A estimativa de US$ 3 a US$ 8 é uma hipótese de infraestrutura, com teto de US$ 50 para o ciclo, não um custo já comprovado. A escolha deve permitir desenvolvimento com emuladores, implantação em GCP/Firebase e manutenção por uma equipe pequena. Precisão depende da forma de representar/calcular os valores, não apenas da linguagem escolhida.
+O teto de infraestrutura é US$ 50 no ciclo. A estimativa inicial de US$ 3 a US$ 8 precisa de memória de cálculo e não representa gasto medido. Desenvolvimento local reproduzível permite verificar as jornadas sem depender de uma implantação de nuvem a cada alteração.
 
 ## Decisão
 
-Manter **Python com FastAPI** na API, **decimal.Decimal** no domínio e **React/TypeScript/Vite** na interface. Usar **Cloud Run** para API e **Firebase Hosting** para frontend; **Firebase Authentication** para contas e **Firestore** para persistência. Desenvolvimento local com **Docker Compose e Auth/Firestore Emulator**, mantendo **GitHub Actions** como CI previsto.
+Manter Python com FastAPI na API e React com TypeScript e Vite na interface. A API recebe os consumos, verifica o acesso e aplica as regras. O módulo de domínio utiliza `decimal.Decimal` para os valores de consumo, fatores e emissões.
 
-Essa escolha reaproveita o código existente e permite tratar decimais com a biblioteca padrão, sem uma migração de stack. PDF/CSV serão gerados síncronos a partir de snapshots, sem introduzir jobs ou Storage obrigatório. A biblioteca de PDF é detalhe da implementação, a validar pela equipe.
+Usar Firebase Authentication para identificar contas individuais e Firestore para persistir os dados. O ambiente local utiliza Docker Compose e os emuladores de Authentication e Firestore. GitHub Actions executa as verificações automatizadas.
+
+A hospedagem prevista é Cloud Run para a API e Firebase Hosting para a interface. Workload Identity Federation permite autenticar a implantação sem manter uma chave de serviço permanente no processo. A escolha do serviço não comprova que ele já está implantado.
+
+Os arquivos PDF e CSV serão gerados de forma síncrona a partir de um cálculo preservado. A biblioteca de PDF precisa ser validada pela equipe. Não é necessário introduzir filas, jobs ou armazenamento permanente de arquivos para atender esse fluxo.
 
 Alternativas avaliadas:
-- **Node.js/TypeScript:** poderia atender precisão com uma biblioteca decimal, mas a troca da API exigiria migração e repetição de testes. Não é rejeitado por incapacidade técnica.
-- **Java/BigDecimal ou C#/.NET decimal:** também são viáveis, porém uma mudança agora amplia trabalho de implantação e manutenção; não há benchmark do projeto que demonstre vantagem suficiente.
-- **Novos serviços para filas, jobs e arquivos permanentes:** adiados porque relatórios síncronos e snapshots já atendem o MVP reduzido.
 
-Em 25/10/2026, o planejamento concentra o CP2 no ambiente local. Cloud Run/Hosting, Workload Identity e operação em nuvem continuam escolhas para os marcos posteriores; não são tarefas extras das 10 issues atuais. DevOps prepara Compose/CI/custos, Backend e Frontend implementam o núcleo e TL revisa.
+- **Node.js com TypeScript:** pode trabalhar com precisão por meio de biblioteca decimal, mas exigiria migrar a API e repetir testes.
+- **Java com BigDecimal ou C# com decimal:** são opções viáveis, sem benchmark do projeto que justifique o trabalho de migração.
+- **Serviços adicionais para processamento e arquivos:** adiados porque a geração síncrona atende ao recorte planejado.
+
+O cronograma de desenvolvimento local e publicação permanece no [registro de planejamento](../backlog/revisao-2026-10-25-s3.md) e na visão do produto.
 
 ## Consequências
 
-- **Fica mais fácil:** Reutilizar a base atual, compartilhar ambiente local reproduzível e concentrar esforço nas jornadas, precisão e histórico.
-- **Fica mais difícil:** Manter contratos coerentes entre TypeScript/Python e evitar conversões inadvertidas de strings decimais em números binários na interface.
-- **Riscos e mitigação:** Cold start, custo de leituras e dependências podem afetar a operação. Medir latência/gasto, limitar consultas e validar imagens/dependências nos marcos previstos; a documentação não comprova resultados.
-- **Gatilho de revisão:** Mudança de requisitos, custo acima dos limites ou desempenho insuficiente demonstrado por medição. Preservar a referência anterior de observar cold start p95 acima de 3 segundos como sinal de investigação, não como resultado medido.
+Reaproveitar a base concentra o trabalho nas jornadas e no histórico. Em contrapartida, é necessário manter os contratos entre Python e TypeScript e evitar que a interface converta valores decimais em ponto flutuante binário para calcular.
+
+Latência de inicialização da API, leituras do Firestore e dependências precisam ser medidas. Consultas limitadas e verificações de imagens e bibliotecas ajudam a controlar custo e operação. Cold start no p95 acima de três segundos é um sinal previsto para investigação, não um resultado medido.
+
+Revisar a escolha se requisitos novos, gastos ou medições demonstrarem que a arquitetura não atende ao produto.

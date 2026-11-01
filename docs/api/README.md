@@ -1,63 +1,110 @@
 # API CarbonTrace: contrato-alvo 0.2.0
 
-[OpenAPI](openapi.yaml) · [ADR-008](../adr/ADR-008-recorte-crud.md).
-**Especificação planejada, não API já implementada.** O repositório CarbonTrace mantém seu código e contrato gerado intactos nesta revisão. Seus endpoints atuais em português e autenticação precisam de adaptação conforme issues; não usar o lint deste arquivo como prova de integração.
+A API planejada recebe consumos mensais das lojas, aplica fatores de emissão e preserva os dados necessários para explicar os resultados. Este guia conecta os conceitos do produto às operações da [OpenAPI](openapi.yaml).
 
-A priorização de 25/10 limita o gate a operações essenciais de J1-J3 e seus critérios no guia. O contrato completo continua como alvo do MVP: janela de idempotência de 24 horas, revisão-base, cancelamento e snapshots completos da rede não são requisitos adicionais do CP2. TL/Backend alinham e registram o contrato efetivamente entregue antes dos testes de contrato.
+**Este é o contrato planejado do MVP.** A aplicação inspecionada utiliza operações e formatos diferentes. O [quadro de divergências](../backlog/rastreabilidade.md#divergências-entre-as-regras-e-o-código) mostra essas diferenças. Exemplos deste guia descrevem o contrato pretendido e não garantem compatibilidade com a API em execução.
 
 ## Identidade e jornadas
 
-Prefixo /v1. Token Bearer verificado pela API, claims tenant_id e papel=funcionario. Tenant nunca é escolhido em path/query/body. /me expõe tenantId/role do chamador. Perfil único acessa todas as unidades da própria empresa; sem quatro papéis, aprovação ou fechamento.
+Uma **unidade** (`facility`) é uma loja, filial ou franquia. Cada unidade possui **fontes** (`sources`) vinculadas ao catálogo. Um **lançamento** (`record`) informa o consumo de uma fonte em um mês. Suas **revisões** preservam alterações. Um **cálculo** (`calculation`) guarda um snapshot, isto é, um conjunto preservado de consumos, fatores e resultados. Dashboard e relatórios consultam esse cálculo salvo.
 
-| Jornada | Operações planejadas |
+O prefixo de negócio é `/v1`. As sondas `/healthz` e `/readyz` ficam na raiz e são públicas. As demais operações exigem `Authorization: Bearer <id_token>`. A API verifica o token Firebase e obtém `tenant_id`, a empresa, e `papel=funcionario`, a permissão. O navegador não escolhe outra empresa em parâmetros. `GET /v1/me` devolve `tenantId` e `role` da identidade autenticada.
+
+| Percurso | Operações previstas, relativas a `/v1` |
 | --- | --- |
-| Transversal | GET /healthz e GET /readyz públicos, na raiz; GET /me autenticado sob /v1 |
-| J1 | GET/POST /facilities; GET/PATCH /facilities/{facilityId}; GET/POST fontes; PATCH fonte para desativar; GET catálogo |
-| J2 | POST/GET registros; GET registro e revisões; POST correct/cancel |
-| J3 | GET versões de fatores; POST/GET cálculos; GET cálculo; POST recalculate do snapshot |
-| J4 | GET dashboard/summary e dashboard/outliers por calculationId |
-| J5 | POST /reports com calculationId e formato, resposta binária síncrona |
+| Conhecer a identidade | `GET /me`. |
+| J1: organizar lojas e fontes | Listar e criar em `/facilities`. Consultar, editar e desativar em `/facilities/{facilityId}`. Listar e vincular fontes em `/facilities/{facilityId}/sources`, desativando por ID. Consultar tipos em `/catalogs/source-types`. |
+| J2: registrar e corrigir consumos | Listar e criar em `/facilities/{facilityId}/records`. Consultar lançamento e `/revisions`. Corrigir em `/correct` e cancelar em `/cancel`. |
+| J3: calcular e conferir | Consultar `/factor-versions`. Criar e consultar `/calculations`. Reproduzir um cálculo em `/calculations/{calculationId}/recalculate`. |
+| J4: acompanhar a rede | Consultar `/dashboard/summary` e `/dashboard/outliers`, informando `calculationId`. |
+| J5: exportar resultados | Enviar `calculationId` e formato a `POST /reports` e receber o arquivo diretamente. |
 
-As operações corretivas/de revisões de J2, snapshots completos da rede e cenários após correção de J3 descrevem o alvo posterior; apenas cadastro/consulta/coleta validada e cálculo versionado/origem básica compõem o aceite atual. O /health da aplicação é legado, não uma terceira exceção de autenticação autorizada pelo guia. A adequação de código/Compose fica com #7/#11/#18.
+O catálogo contém `electricity`, `diesel`, `gasoline` e `lpg`. Eletricidade aceita kWh e MWh e pertence ao Escopo 2. Diesel e gasolina de frota própria aceitam L, e GLP estacionário aceita kg, no Escopo 1. Desativar um vínculo de fonte impede novas coletas, preservando as entradas anteriores.
 
-Catálogo fixo electricity/diesel/gasoline/lpg: kWh/MWh, L, L, kg. Eletricidade Escopo 2, demais Escopo 1. Fonte pode ser desativada, sem apagar origem. Não há endpoints de publicar fator, aprovar, fechar, auditoria separada ou jobs de relatório.
+Há um perfil de funcionário com acesso a todas as unidades da própria empresa. Preparação de contas e publicação de fatores são procedimentos da equipe fora da API. Aprovação, fechamento, auditor temporário e processamento assíncrono de relatórios ficam fora deste contrato.
 
 ## Escrita, revisões e cálculo
 
-Escritas usam Idempotency-Key (janela 24h); mesma chave/payload retorna anterior sem nova revisão; payload diferente →409. Duplicidade unidade/fonte/competência também →409. Correção/cancelamento exigem baseRevision e motivo; base desatualizada →409. Consulta da idempotência precede validação da base para permitir retry.
+Um lançamento lógico é identificado por empresa, loja, fonte e competência, o mês no formato `AAAA-MM`. Tentar criar outro para a mesma combinação retorna HTTP 409. Corrigir é uma operação própria e deve preservar a revisão anterior.
 
-Correção altera quantidade/unidade compatível, sem trocar a identificação. Cancelamento cria revisão cancelled; não há DELETE físico ou reativação. Chave permanece reservada; UI informa a limitação antes de confirmar.
+As escritas usam o cabeçalho `Idempotency-Key`. Por 24 horas, reenviar a mesma chave com os mesmos dados retorna o recurso anterior, sem nova revisão. A mesma chave com dados diferentes retorna HTTP 409. O escopo da chave inclui empresa, usuário, operação e recurso.
 
-POST /calculations cria snapshot do corrente: entradas, configuração esperada, conversões, fatores/metodologia e resultados. Publicação A/B é procedimento da equipe. Recálculo de calculationId usa snapshot original, não fatores correntes; retorna snapshot recomposto e difference=0. Não exige hash.
+Correção e cancelamento exigem `baseRevision` e `justification`, o motivo. Uma base desatualizada retorna HTTP 409. A consulta da idempotência precede essa validação para reconhecer o reenvio de uma operação já concluída. Corrigir só muda quantidade e medida compatível, mantendo loja, fonte e mês.
 
-JSON/banco usam strings decimais, Decimal no domínio. Valor original e exato separados da exibição 3 casas ROUND_HALF_EVEN. Não converter strings com Number/parseFloat para calcular na interface.
+Cancelar cria uma revisão `cancelled`, em vez de excluir o registro. O consumo deixa de participar de novos totais, mas as revisões e os cálculos anteriores continuam disponíveis. A identificação permanece reservada e não há reativação no MVP. A interface deve explicar a limitação antes de confirmar.
+
+`POST /calculations` usa os consumos vigentes para criar um snapshot com revisões, fontes esperadas, conversões, fatores, metodologia, resultados, autoria e datas. Ausência de fator compatível com a competência retorna HTTP 422, sem gerar resultado válido.
+
+Reproduzir `/calculations/{calculationId}/recalculate` utiliza os dados daquele snapshot, mesmo depois de um novo fator, correção ou cancelamento. A resposta apresenta o cálculo recomposto e a diferença em relação ao original, que deve ser zero. Atualizar os resultados dos consumos vigentes exige criar outro cálculo.
+
+Quantidades, fatores e emissões trafegam como texto decimal e são calculados com `Decimal`. Não usar `Number` ou `parseFloat` no frontend para calcular esses valores. Somar valores exatos e arredondar apenas a apresentação, com três casas e `ROUND_HALF_EVEN`. O [ADR-007](../adr/ADR-007-arimetica-decimal.md) explica precisão e diferenças de apresentação.
 
 ## Exemplo sintético
 
-POST /facilities/{facilityId}/records, com token e Idempotency-Key:
+Considere a rede fictícia **Rede Aurora**, com a Loja Centro cadastrada e um vínculo de eletricidade identificado como `src-electricity`. Depois de obter um token da empresa e preparar os fatores de teste, enviar ao contrato planejado:
 
-```json
-{"sourceId":"src-electricity","period":"2026-10","quantity":"1","unit":"MWh"}
+```http
+POST /v1/facilities/{facilityId}/records
+Authorization: Bearer <id_token>
+Idempotency-Key: aurora-centro-outubro-eletricidade
+Content-Type: application/json
 ```
 
-O sourceId é vínculo da unidade ao catálogo, não texto arbitrário. Correção:
-
 ```json
-{"baseRevision":1,"quantity":"1.2","unit":"MWh","justification":"Conferência da conta"}
+{
+  "sourceId": "src-electricity",
+  "period": "2026-10",
+  "quantity": "100",
+  "unit": "kWh"
+}
 ```
 
-Com fator sintético 0.5 kgCO2e/kWh, resultados são 500 e 600. Os números servem só para teste. Cancelar usa baseRevision e justification, preservando revisões.
+`sourceId` identifica a fonte vinculada à loja. Ele não é um nome arbitrário nem o tipo do catálogo. Com fator **sintético** A de 0,5 kgCO2e/kWh, o cálculo do consumo produz 50 kgCO2e. Para salvar o cálculo da rede, usar `POST /v1/calculations` com `{"period":"2026-10"}` e guardar seu ID.
+
+Se a coleta correta era 120 kWh, enviar ao endpoint de correção do lançamento, com outra chave de idempotência:
+
+```json
+{
+  "baseRevision": 1,
+  "quantity": "120",
+  "unit": "kWh",
+  "justification": "Conferência da conta de eletricidade"
+}
+```
+
+Um novo cálculo com o mesmo fator A produz 60 kgCO2e. O snapshot anterior deve continuar em 50. Disponibilizar fator sintético B de 0,6 não muda o cálculo salvo com A. Os fatores deste exemplo servem somente para testar o comportamento.
+
+Cancelar utiliza `baseRevision` e `justification`. A confirmação da interface e a criação da revisão cancelada não apagam snapshots anteriores.
 
 ## Leitura, mediana e relatórios
 
-Listas por cursor: padrão 20, máximo 100 e nextCursor. Totais/mediana usam todo o snapshot, não a página. Filtros de competência/unidade são restritos ao tenant. Unidade incompleta não vira zero.
+Listas utilizam cursor, padrão de 20 e máximo de 100 itens, com `nextCursor` para continuar a consulta. A empresa do token restringe todas as leituras. Os filtros de mês e unidade não podem ampliar esse acesso.
 
-Ranking somente de unidades ativas/completas com ≥1 fonte esperada. ≥3 unidades e mediana>0: abs((valor−mediana)/mediana×100)>50 alerta. Igual a 50 não alerta. Retornar status insufficient_sample/zero_median sem classificar. É alerta operacional absoluto, sem normalização por área.
+Total e mediana consideram o snapshot inteiro autorizado. Uma página da tabela não define o total da rede. Consumos ausentes aparecem como pendências, enquanto zero explícito conta como informação coletada.
 
-POST /reports recebe calculationId e format pdf/csv. Ambos usam o mesmo snapshot; retornam arquivo diretamente, sem Cloud Storage/job/downloadUrl obrigatório. Incluir revisões, fatores, metodologia, autores, datas e pendências; não exigir período fechado. J4/J5 continuam obrigatórias no MVP, nas semanas 5 a 8; o contrato completo não significa que essas jornadas sejam exigidas nas 10 issues ativas do CP2, que cobrem J1-J3.
+A comparação inclui somente lojas ativas, com ao menos uma fonte esperada e coleta completa no snapshot. Com três ou mais lojas elegíveis e mediana positiva, calcular `desvio = (valor − mediana) / mediana × 100`. Há alerta quando `abs(desvio) > 50`, antes de arredondar a apresentação. Igualdade a 50% não alerta. Retornar `insufficient_sample` ou `zero_median` quando não for possível classificar. O ranking compara emissões absolutas, sem normalização por área.
+
+Para exportar, enviar a `POST /v1/reports`:
+
+```json
+{"calculationId":"calc-A","format":"pdf"}
+```
+
+Repetir com `"format":"csv"` deve produzir arquivo dos mesmos dados. A resposta é binária síncrona, com tipo e nome de arquivo coerentes. Não há job ou URL de download obrigatórios. Incluir revisões, fatores, metodologia, autores, datas, pendências e identificação de fatores preliminares. O relatório não exige período fechado e não constitui certificação.
 
 ## Erros e verificação
 
-401 token ausente/inválido/expirado; 403 sem tenant/papel admitido; 404 recurso ausente/de outra empresa; 409 duplicidade/revisão-base/chave; 422 dados incompatíveis. Testar zero, ausência, negativo, teto concreto (abaixo/no/acima), unidades, competência/mês, reenvio e acesso indevido. O teto e os limites de tamanho/formato devem ser definidos por TL/Backend com PO antes da BVA; este alvo ainda não fixa um valor numérico universal sem justificativa. Firestore direto deny-all; Admin SDK depende da autorização na API.
+| HTTP | Significado no contrato |
+| --- | --- |
+| 401 | Token ausente, inválido ou expirado. |
+| 403 | Identidade sem empresa ou papel permitido. |
+| 404 | Recurso inexistente ou pertencente a outra empresa, sem revelar sua existência. |
+| 409 | Duplicidade de lançamento, revisão-base desatualizada ou conflito de chave de idempotência. |
+| 422 | Dados inválidos, precisão não suportada, medida incompatível ou fator inadequado ou ausente. |
+| 503 | Dependência necessária indisponível na consulta de prontidão. |
 
-Validar contrato com Redocly CLI e validar exemplos/referências contra os schemas. No CP2, TL/Backend registram o contrato mínimo entregue e QA executa testes reais com emuladores contra esse recorte; cabeçalhos/campos avançados obrigatórios no alvo completo não podem ser usados para impor a janela de 24h ou snapshots da rede ao checkpoint. As rotas e schemas do alvo não significam que os testes do backend já passaram.
+Testar zero, ausência, negativo, teto concreto, unidades, mês, reenvio e acesso indevido. A definição de tetos e limites aplicáveis precisa de confirmação de TL e Backend com PO. As Rules devem bloquear acesso direto ao Firestore, conforme o [ADR-002](../adr/ADR-002-autenticacao.md). A API precisa autorizar suas próprias operações, pois o Admin SDK ignora essas regras.
+
+Validar o documento com `npx @redocly/cli lint docs/api/openapi.yaml` na raiz deste repositório. Conferir referências, exemplos e compatibilidade dos schemas. Para demonstrar a API, executar testes contra o contrato efetivamente implementado e identificado. Validar o YAML não demonstra que o backend oferece essas operações.
+
+O planejamento histórico do CP2 exigia o núcleo de cadastro, coleta e cálculo. A janela de 24 horas, revisões completas e snapshots da rede permaneciam para evolução posterior. Esse registro está no [MoSCoW](../backlog/MoSCoW.md#recorte-de-aceite-do-cp2--01112026), sem alterar o contrato completo aqui descrito.

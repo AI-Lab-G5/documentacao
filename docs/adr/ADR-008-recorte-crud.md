@@ -1,57 +1,71 @@
 # ADR-008: CRUD com requisitos originais preservados
 
+Este registro explica a escolha do MVP do CarbonTrace: simplificar perfis e fluxos, mantendo coleta por loja, cálculos reproduzíveis, comparação da rede e relatórios.
+
 ## Status
 
-Decisão de produto aprovada pelo responsável em 23/10/2026; justificativas ampliadas nesta revisão editorial. Implementação pendente nas issues; documentação não comprova aceite técnico ou aprovação do tutor. Revisa parcialmente ADR-001 a ADR-007 e mantém a stack.
+Decisão de produto aprovada pelo responsável em 23/10/2026. O planejamento de entregas foi revisto em 25/10. Este ADR revisa parcialmente os ADRs 001 a 007 e mantém as tecnologias escolhidas. Aprovação do escopo, implementação e aceite técnico são evidências diferentes. O [acompanhamento da aplicação](../backlog/rastreabilidade.md) apresenta o código e as diferenças restantes.
 
 ## Contexto
 
-A proposta original pede coleta por unidade, fatores versionados, consolidação e relatórios rastreáveis. A visão evoluiu para quatro perfis, aprovação segregada, fechamento/reabertura e infraestrutura de auditoria, aumentando telas, permissões, estados e testes para uma equipe com prazo curto.
+A proposta original pede registrar consumos por unidade, aplicar fatores versionados, consolidar a rede e exportar resultados rastreáveis. A evolução para quatro perfis, aprovação, fechamento e reabertura aumentou telas, permissões e combinações de teste para uma equipe com prazo curto.
 
-Reduzir tudo a CRUD puro resolveria a coleta, mas retiraria versionamento, comparação da rede e exportações. O projeto deixaria de demonstrar recalcular com o fator original e comparar unidades com a mediana. A redução precisa atingir a operação, mantendo os requisitos que dão sentido à proposta.
+A coleta inclui operações de CRUD: criar, consultar, atualizar e retirar registros. Entretanto, atualizar um consumo precisa preservar o valor anterior, e retirar significa cancelar sem apagar a origem. Reduzir o projeto a um formulário com sobrescrita impediria demonstrar a reprodução do cálculo antigo.
 
-O usuário operacional é o funcionário que coleta dados; ESG/controladoria podem continuar como comprador/interessados sem exigir perfis diferentes no software. CRUD, precisão e rastreabilidade precisam formar um fluxo completo, sem se confundir com certificação ou inventário homologado.
+O usuário operacional é o funcionário responsável pela coleta. ESG e controladoria continuam interessados nos resultados e possíveis compradores, sem exigir perfis separados na aplicação.
 
 ## Decisão
 
-Manter cinco jornadas: J1 unidades/fontes; J2 coleta; J3 cálculo versionado/reprodução; J4 dashboard/ranking/mediana; J5 PDF/CSV rastreável. Um perfil funcionario, login individual e acesso às unidades da própria empresa. Equipe provisiona contas e prepara fatores, sem gestão pela interface.
+Manter cinco jornadas obrigatórias:
 
-Fontes: eletricidade, diesel, gasolina e GLP. Conversão kWh/MWh, demais L/L/kg. Decimal, strings e exibição 3 casas ROUND_HALF_EVEN. Correção cria revisão; cancelamento lógico preserva origem e retira do corrente. Snapshots guardam entradas, fontes esperadas, conversões, fatores/metodologia e autor/data; A permanece após B ou correção.
+1. Cadastrar as lojas e suas fontes de consumo.
+2. Registrar consumos mensais e corrigir ou cancelar com histórico.
+3. Calcular emissões com fatores versionados e reproduzir resultados salvos.
+4. Consultar dashboard, ranking e comparação com a mediana.
+5. Exportar PDF e CSV com a origem dos resultados.
 
-Comparação absoluta por kgCO2e, com unidades ativas/completas e ≥1 fonte esperada. Alerta abs(desvio)>50% com ≥3 completas e mediana>0; fora disso, aviso sem classificação. Não alegar eficiência ou teste estatístico.
+Utilizar um perfil `funcionario`, com login individual e acesso a todas as unidades da própria empresa. A equipe prepara as contas e fatores fora da interface.
 
-PDF/CSV síncronos do mesmo snapshot, com revisões/fatores/UID/datas, sem fechamento, jobs, Storage obrigatório, assinatura ou manifesto. Fatores não conferidos continuam preliminares. Metodologia fixa explicita os limites dos fatores agregados.
+Cobrir eletricidade, diesel e gasolina de frota própria e GLP estacionário. Eletricidade aceita kWh e MWh, combustíveis líquidos aceitam L e GLP aceita kg. Calcular com Decimal e texto decimal no transporte e no banco. Apresentar três casas com `ROUND_HALF_EVEN`, preservando valores exatos para a soma.
+
+Correção cria revisão com motivo, autor e data. Cancelamento preserva a origem e retira o consumo dos totais atuais. Cada snapshot deve guardar revisões, fontes esperadas, conversões, fatores, metodologia, autoria, datas e resultados. Disponibilizar outro fator ou corrigir o consumo não altera o cálculo anterior.
+
+Comparar emissões absolutas em kgCO2e. Unidades ativas, com pelo menos uma fonte esperada e coleta completa, participam da comparação. Com pelo menos três unidades elegíveis e mediana maior que zero, alertar quando o desvio absoluto superar 50%. Caso contrário, explicar por que a classificação não está disponível. O indicador não mede eficiência nem significância estatística.
+
+PDF e CSV são gerados de forma síncrona a partir do mesmo snapshot, sem exigir fechamento, jobs ou Cloud Storage. Referências de origem não são assinatura ou certificação. Fatores não conferidos permanecem preliminares, com metodologia fixa e limites explícitos.
 
 Alternativas descartadas:
-- **Manter integralmente quatro perfis e fechamento:** aumenta o trabalho de fluxos e autorização sem ser indispensável à coleta e à cena original.
-- **CRUD sem versões, rede ou relatórios:** entrega algo menor, mas não preserva as cinco jornadas nem a demonstração solicitada.
-- **Apagar histórico para simplificar:** impede reproduzir o anterior e explicar correções; cancelar logicamente resolve a retirada do corrente.
-- **Manter infraestrutura criptográfica como obrigatória:** confunde a trilha mínima com uma solução de auditoria mais ampla; referências e snapshots bastam ao recorte.
-- **Trocar a stack:** consome capacidade sem resolver a origem da complexidade.
+
+- **Manter quatro perfis e fechamento:** amplia fluxos de autorização e estados além da coleta essencial.
+- **Oferecer somente cadastro sem histórico, comparação ou relatórios:** retira jornadas que dão sentido à proposta.
+- **Apagar registros para simplificar:** impede explicar correções e reproduzir o anterior.
+- **Exigir infraestrutura criptográfica:** amplia a solução além da trilha mínima de referências.
+- **Trocar as tecnologias:** consome capacidade sem resolver a complexidade de produto.
 
 ## Consequências
 
-- **Fica mais fácil:** Reduzir telas, perfis e transições, reaproveitando código e mantendo a proposta de coleta/cálculo/rede.
-- **Fica mais difícil:** O projeto ainda precisa implementar histórico, fatores/snapshots, comparação e PDF/CSV; não é apenas um formulário e não se garante prazo sem avaliar capacidade.
-- **Riscos e mitigação:** Documentos podem reintroduzir funções adiadas ou afirmar que o alvo está implementado. Usar backlog/IDs, contrato-alvo e matriz, mantendo resultados pendentes até testes/PR/CI reais.
-- **Gatilho de revisão:** Novo requisito de perfil/fonte/metodologia, evidência de adoção incompatível ou capacidade/custo insuficientes. Registrar decisão antes de ampliar o escopo.
+A redução de perfis e estados diminui o esforço de interface e autorização, mas histórico, comparação e relatórios continuam exigindo implementação e testes. O recorte não garante prazo sem avaliação de capacidade.
+
+Um risco é reintroduzir funções adiadas ou tratar a descrição planejada como entrega. Manter critérios no backlog e evidências na rastreabilidade permite explicar o que foi decidido e o que foi construído.
+
+Revisar o escopo quando surgir necessidade de novo perfil, fonte ou metodologia, demanda de cliente incompatível ou evidência de capacidade ou custo insuficientes. Uma divergência no código não altera automaticamente esta decisão.
 
 ## Cortes e correspondência
 
-Fora do MVP: quatro perfis/gestão de permissões; aprovação; fechamento/reabertura; auditor convidado; refrigerantes; intensidade/MAD; escolha GWP; hashes/assinatura/infraestrutura separada de auditoria. Excluem-se também Escopo 3, OCR, concessionárias, ERP, anexos, certificação, créditos, app nativo e benchmark entre clientes.
+Ficam fora quatro perfis e gestão de permissões, aprovação, fechamento e reabertura, auditor convidado, refrigerantes, intensidade por área, MAD, escolha de GWP e infraestrutura de hashes e assinaturas. Também são excluídos Escopo 3, OCR, integrações com concessionárias e ERP, anexos, certificação, créditos, aplicativo nativo e comparação entre clientes.
 
-CT-M06 fica adiada e reservada. Comparação básica sai da parte avançada de CT-S02 e passa a CT-M12; cancelamento é CT-M11. IDs equivalentes permanecem, sem reutilização silenciosa. Ver [backlog](../backlog/MoSCoW.md). Textos anteriores continuam no histórico Git.
+O ID CT-M06 continua reservado para aprovação e fechamento adiados. A comparação básica passou da proposta avançada CT-S02 para CT-M12. Cancelamento lógico é CT-M11. Os demais IDs são preservados, e sua prioridade vigente está no [MoSCoW](../backlog/MoSCoW.md).
 
-O Ishikawa permanece contexto, sem obrigar tratar todas as causas. A visão de produto e a validação mantêm a estrutura original e a informação de pesquisa; trechos de aprovação/fechamento são contexto do cliente ou itens adiados, não funcionalidades restabelecidas.
+O Ishikawa permanece um diagnóstico de hipóteses, sem obrigar tratar todas as causas neste MVP. Perguntas sobre aprovação e fechamento na pesquisa investigam o processo do cliente. Não restabelecem esses recursos na aplicação. Os textos anteriores continuam no histórico Git.
 
 ## Entregas e verificação
 
-Repriorização aprovada em 25/10/2026 conforme o Guia para os POs: Sprint 2 (19 a 25/10), J1/J2 e base local; Sprint 3 (26/10 a 01/11), J3 e provas/aceite de J1-J3. São 10 issues ativas, 5 por sprint e uma por integrante. J4/J5 continuam Must do MVP para as semanas 5 a 8; não são dependências do CP2. As antigas issues são encerradas administrativamente como consolidadas/adiadas, retiradas das milestones e ligadas às substitutas, sem representar implementação concluída. Datas, responsáveis das ativas e Sprint 1 são preservados. A [revisão datada da S3](../backlog/revisao-2026-10-25-s3.md) registra motivos e correspondência; a revisão da S4 continua pendente até ser realizada.
+A [revisão histórica de 25/10](../backlog/revisao-2026-10-25-s3.md) distribuiu dez issues, uma por integrante em cada uma de duas sprints. O recorte do CP2 ficou em cadastro, coleta e cálculo locais. Dashboard e exportações continuaram obrigatórios no MVP, planejados nas semanas 5 a 8. Correção concorrente, cancelamento com reserva de chave, snapshots completos e a janela de idempotência de 24 horas ficaram para a evolução posterior ao recorte inicial.
 
-EP/BVA e matriz pertencem ao QA; PO registra refinamentos S3/S4 e confere aceite/evidências. Backend implementa domínio/tokens, TL coordena/revisa e DevOps configura ambiente/CI e produz prints de custos/calculadora. Cada critério entregue tem teste; 100 recálculos, 1.000 agregações e 19/20 erros deixam de ser contagens obrigatórias. Revisão concorrente, cancelamento com chave reservada e janela de 24 horas ficam para evolução quando necessários, sem excluir os objetivos do MVP. Esta é repriorização de entrega, não retorno aos quatro perfis ou remoção das cinco jornadas.
+Cada critério entregue precisa de teste correspondente. Contagens fixas de 100 recálculos, 1.000 agregações ou 19 de 20 erros não substituem essa cobertura. QA prepara testes, matriz e relatório. PO refina e confere o aceite. Backend implementa, liderança técnica revisa, e DevOps prepara ambiente, CI e evidências de custos. O histórico conserva os responsáveis e as issues sem declarar sua conclusão.
 
-[OpenAPI 0.2.0](../api/openapi.yaml) é contrato-alvo, distinto do código/contrato gerado atual de CarbonTrace. Esta revisão modifica documentacao, não implementa aquele produto.
+A [OpenAPI deste repositório](../api/openapi.yaml) especifica o contrato planejado. A aplicação tem contrato gerado e comportamentos próprios, cujas diferenças devem ser resolvidas explicitamente. Reescrever a documentação não altera o produto implementado.
 
-Manter exigências do caderno: segurança/deny-all, EP/BVA, contratos, evidências, custos e marcos de operação/qualidade/rollback. Apresentar revisão ao tutor; não dispensar gate por decisão unilateral de produto. Métricas exploratórias de pesquisa/defensibilidade são identificadas como propostas, sem resultados inventados ou novas funcionalidades.
+Manter as exigências do curso sobre autorização, bloqueio direto ao Firestore, testes de fronteira e contrato, evidências, operação e reversão de implantação. A revisão de escopo deve ser apresentada ao tutor e não dispensa seus critérios de avaliação. As métricas exploratórias de pesquisa e diferenciação permanecem propostas a avaliar.
 
-GCP/Firebase mantidos. US$3 a US$8 é estimativa; CP2 ≤US$5, CP3 ≤US$12, ciclo ≤US$50 e ação a US$40 exigem gasto real comprovado. Workflow e CODEOWNERS permanecem inalterados.
+O teto de nuvem é US$ 50 no ciclo, com limites acumulados de US$ 5 no CP2 e US$ 12 no CP3. Ao atingir US$ 40, revisar e desligar recursos não críticos para conter o gasto. A estimativa de US$ 3 a US$ 8 não é gasto medido. Workflow e CODEOWNERS deste repositório não são alterados por esta decisão.

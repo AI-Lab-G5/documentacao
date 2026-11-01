@@ -1,36 +1,43 @@
 ## Resumo
-<!-- Descreva brevemente o que foi feito. -->
+
+<!-- Explique o problema e o resultado da mudança para quem não acompanhou a discussão. Use um exemplo concreto quando ajudar. -->
 
 ## Referência
-**Issue / História:** #[Número_da_Issue]
-**Critério de aceite atendido:** <!-- Escreva ou copie o critério específico -->
+
+<!-- Vincule a issue e escreva o comportamento do critério atendido. Exemplo: CT-M05, reprodução do cálculo com o fator original. Um número de critério sozinho não explica a entrega. -->
+
+**Issue / história:**
+**Critério de aceite e resultado esperado:**
 
 ## Tipo de Mudança
-- [ ] Nova funcionalidade (Feature)
-- [ ] Correção de erro (Bugfix)
+
+- [ ] Nova funcionalidade
+- [ ] Correção de erro
 - [ ] Refatoração ou ajuste técnico
 - [ ] Documentação
 
 ## Como testar
-<!-- Descreva o passo a passo para o revisor rodar localmente e confirmar o funcionamento -->
+
+<!-- Registre comandos ou passos, ambiente, versão e resultado observado. Diferencie testes executados de testes apenas escritos. Informe falhas e itens não executados. Para documentação, confira links, exemplos e coerência. Se alterar a OpenAPI, registre sua validação. -->
 
 ## Impacto Arquitetural
-- [ ] Novo recurso no GCP? (Se sim, cite o ADR de aprovação: ____ )
-- [ ] O contrato OpenAPI (`docs/api/openapi.yaml`) foi modificado?
+
+<!-- Se aplicável, explique o efeito na API, persistência ou infraestrutura e vincule o ADR. Em revisão textual da OpenAPI, confirme que campos e regras foram preservados. Use N/A com justificativa quando não houver impacto. -->
 
 ## Validação de Segurança
-- [ ] Nenhum dado pessoal foi exposto nos *logs* de aplicação.
-- [ ] Nenhum segredo/senha *hardcoded* (TruffleHog passou).
+
+<!-- Descreva as verificações pertinentes e seus resultados: autorização por empresa, logs sem dados pessoais, ausência de segredos e ferramentas efetivamente executadas. Não afirmar execução de scanner quando houver apenas configuração ou TODO. Use N/A com justificativa quando não se aplicar. -->
 
 ## UI/UX (Se aplicável)
-<!-- Anexe prints das telas de Sucesso, Carregando, Vazio e Erro -->
+
+<!-- Apresente telas e evidências de carregamento, vazio, erro e sucesso, além das verificações de teclado e rótulos pertinentes à mudança. -->
 
 ## Checklist DoD
-- [ ] PR revisado e CI verde.
-- [ ] Teste novo ligado ao critério de aceite.
-- [ ] Nenhum segredo no código.
-- [ ] Telas com estados (Carregando, Vazio, Erro).
-- [ ] Logs limpos (sem dados pessoais).
-- [ ] Nenhum recurso novo GCP sem ADR/Tech Lead.
-- [ ] Uso exclusivo de decimais exatos (sem float/double em cálculos/fatores).
-- [ ] Teste de isolamento de *tenants* efetuado.
+
+- [ ] O resultado e o critério atendido estão descritos.
+- [ ] As evidências pertinentes estão vinculadas, com falhas e limitações explícitas.
+- [ ] A documentação e a rastreabilidade foram atualizadas quando afetadas.
+- [ ] As verificações aplicáveis da Definition of Done foram executadas ou identificadas como pendentes.
+- [ ] Os itens não aplicáveis têm justificativa.
+
+<!-- A revisão por outra pessoa e o resultado do CI devem ser conferidos antes do merge. A criação deste PR não comprova essas etapas. -->

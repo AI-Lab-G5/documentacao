@@ -1,37 +1,41 @@
 # ADR-005: Versionamento imutável de fatores e metodologia
 
+Este registro explica por que um fator novo não pode mudar o significado de um cálculo que o CarbonTrace já salvou.
+
 ## Status
 
-Registro original: Proposto (16/10/2026) - Autor: Tech Lead (Grupo 05).
-Revisado em 23/10/2026 pelo [ADR-008](ADR-008-recorte-crud.md), mantendo versionamento e retirando publicação pela aplicação, hashes e fechamento.
+Registro original proposto em 16/10/2026, atribuído ao Tech Lead do Grupo 05. Revisado em 23/10 pelo [ADR-008](ADR-008-recorte-crud.md). O versionamento foi mantido, sem publicação pela aplicação ou infraestrutura criptográfica obrigatória. As evidências e diferenças da carga de fatores estão na [rastreabilidade](../backlog/rastreabilidade.md).
 
 ## Contexto
 
-O mesmo consumo pode gerar outro número quando o fator é substituído. Se a aplicação buscar sempre a versão mais recente, um relatório anterior deixa de ser reproduzível e o usuário perde a explicação da diferença.
+No exemplo da Rede Aurora, 100 kWh com fator sintético A de 0,5 kgCO2e/kWh resultam em 50 kgCO2e. Se a equipe disponibilizar B de 0,6, não é correto explicar o relatório antigo como se ele tivesse usado B. O cálculo salvo precisa continuar ligado a A.
 
-A proposta original exige recalcular um período com seu fator original. Um CRUD com fatores sobrescritos não atende essa cena. Por outro lado, construir tela de publicação, permissões especiais e infraestrutura criptográfica amplia o trabalho além do necessário para o piloto.
+A aplicação precisa reproduzir o resultado antigo, mas não precisa oferecer telas e permissões para administrar a publicação dos fatores neste MVP.
 
 ## Decisão
 
-Manter **versões imutáveis** preparadas pela equipe, com conjuntos A/B e metodologia fixa identificada. Cada fator registra tipo de fonte, escopo, unidade-base, valor decimal, referência, vigência e status preliminary/verified. A metodologia documenta premissas dos gases/GWP incorporados ao fator agregado, sem motor por gás ou escolha de GWP.
+Manter versões imutáveis de fatores, preparadas pela equipe fora da aplicação. Cada fator deve registrar fonte de consumo, escopo, unidade-base, valor decimal, referência, vigência e status `preliminary` ou `verified`.
 
-A aplicação consulta versões; não publica, edita ou exclui fatores. Corrigir fator exige nova versão pelo procedimento da equipe, que valida campos obrigatórios e não sobrescreve a anterior. Somente eletricidade, diesel, gasolina e GLP compõem o catálogo.
+Uma metodologia fixa identifica as premissas ambientais, inclusive gases e potencial de aquecimento global (GWP) incorporados ao fator agregado. Não há cálculo por gás nem escolha de GWP pelo funcionário. O catálogo cobre eletricidade, diesel, gasolina e GLP.
 
-Novo cálculo escolhe a versão compatível mais recente vigente na competência; ausência produz 422, não zero válido. O snapshot guarda referências e valores utilizados, entradas/revisões, conversões e metodologia. Recalcular A usa A após B, correção ou cancelamento; atualizar o corrente exige novo snapshot.
+A aplicação consulta versões, sem publicar, editar ou excluir fatores. Corrigir um fator significa inserir outra versão. O procedimento de carga deve validar os campos obrigatórios e preservar a versão já publicada.
 
-Não exigir hash ou assinatura para esta prova: referências imutáveis, valores preservados e testes demonstram reprodução, sem alegar evidência criptográfica contra adulteração. Fatores sintéticos/preliminares ficam rotulados; a presença de um link não significa que a fonte e as condições de uso foram conferidas.
+Um novo cálculo escolhe a versão compatível mais recente vigente no mês do consumo. Ausência de fator compatível retorna HTTP 422, sem produzir emissão zero válida. O snapshot guarda referências e valores utilizados, revisões de consumo, conversões e metodologia.
+
+Reproduzir o cálculo antigo usa os dados e fatores daquele snapshot, mesmo depois de correção, cancelamento ou disponibilização de outro fator. Atualizar o resultado dos consumos vigentes exige novo snapshot.
+
+Fatores sintéticos ou preliminares devem ser identificados nas consultas e relatórios. Ter uma referência preenchida não comprova que ela foi conferida ou que sua redistribuição está permitida. Não é obrigatório usar hash ou assinatura para a trilha mínima de referências. Essa trilha não constitui certificação ou proteção criptográfica contra adulteração.
 
 Alternativas descartadas:
-- **Editar o fator no mesmo ID:** perde o significado da referência guardada e pode mudar relatórios antigos.
-- **Usar sempre o fator mais novo:** confunde atualização do corrente com reprodução histórica.
-- **Tela de publicação com perfil administrativo:** retirada porque a carga controlada pela equipe atende o piloto com menos interfaces/permissões.
-- **Hash/assinatura obrigatórios:** adiados para não confundir rastreabilidade com infraestrutura criptográfica e certificação.
 
-Aplicação no CP2 (25/10/2026): #21 entrega fatores versionados, cálculo/consulta e preservação do resultado A após disponibilizar B; #19 mostra essa origem e #24 a testa. Não é necessário implementar o snapshot completo da rede ou todos os cenários de correção/cancelamento nesta etapa. A carga é da equipe; nenhum fator preliminar passa a verificado por atualização documental.
+- **Editar o mesmo fator ou usar sempre o mais novo:** altera a interpretação da referência histórica e pode mudar relatórios antigos.
+- **Tela de publicação com perfil administrativo:** a carga pela equipe atende o fluxo pretendido com menos interfaces.
+- **Hash e assinatura obrigatórios:** ampliam a infraestrutura além do necessário para demonstrar reprodução do cálculo.
 
 ## Consequências
 
-- **Fica mais fácil:** Explicar a origem matemática e distinguir mudança de consumo de mudança de fator, reproduzindo o resultado demonstrado.
-- **Fica mais difícil:** Manter versões antigas, referências e procedimento de carga; o fator agregado limita a interpretação ambiental do resultado.
-- **Riscos e mitigação:** Carga manual via Admin SDK pode sobrescrever dados ou usar fator inadequado. Validar somente inserção, revisar referências/condições de uso e testar A após B; não apresentar preliminares como homologados.
-- **Gatilho de revisão:** Necessidade de novas fontes, seleção metodológica, gestão de fatores por usuários ou custo/volume de versões fora do esperado. Exige revisão de escopo, não alteração silenciosa do fator.
+Preservar fatores permite distinguir mudança de consumo de mudança da regra aplicada. Exige manter versões antigas e um procedimento de carga que não as sobrescreva.
+
+O Admin SDK pode substituir documentos. Por isso, a imutabilidade depende de validações de carga e testes, além da decisão registrada. Conferir referências e condições de uso antes de chamar fatores de verificados.
+
+Revisar esta decisão se houver necessidade de novas fontes, seleção metodológica, gestão de fatores por usuários ou custo e volume de versões fora do esperado. Isso exige revisão de escopo, preservando a interpretação dos cálculos anteriores em vez de alterar silenciosamente o fator.

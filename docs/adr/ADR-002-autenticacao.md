@@ -1,36 +1,41 @@
 # ADR-002: Autenticação e autorização
 
+Este registro define como identificar o funcionário e impedir que ele acesse os consumos de outra empresa.
+
 ## Status
 
-Registro original: Proposto (16/10/2026) - Autor: Tech Lead (Grupo 05).
-Revisado em 23/10/2026 pelo [ADR-008](ADR-008-recorte-crud.md), substituindo a matriz anterior de quatro perfis.
+Registro original proposto em 16/10/2026, atribuído ao Tech Lead do Grupo 05. Revisado pelo [ADR-008](ADR-008-recorte-crud.md) em 23/10, substituindo a proposta de quatro perfis. A diferença entre as regras abaixo e a implementação das Rules está na [rastreabilidade](../backlog/rastreabilidade.md).
 
 ## Contexto
 
-O CarbonTrace atende empresas B2B e precisa identificar quem informou ou corrigiu consumos e impedir acesso aos dados de outra empresa. Esse isolamento continua obrigatório mesmo no piloto. Uma conta compartilhada impediria atribuir autoria individual; retirar autenticação não é uma forma aceitável de reduzir o escopo.
+Na Rede Aurora, é necessário saber quem informou ou corrigiu o consumo da Loja Centro. Uma conta compartilhada impediria atribuir essa autoria. Também é necessário impedir que outra rede consulte ou altere os registros da Aurora, mesmo conhecendo o ID de uma loja ou consumo.
 
-A proposta anterior incluía gestor ESG, controladoria, operador de unidade e auditor. Aprovações, permissões diferentes e acesso temporário criavam telas, transições e combinações de teste além da coleta pretendida. O recorte aprovado concentra o trabalho em um funcionário que opera as unidades da própria empresa.
+A proposta anterior separava gestor ESG, controladoria, operador e auditor. Isso exigia permissões e fluxos de aprovação além da coleta pretendida. O MVP utiliza um funcionário com as mesmas permissões em todas as unidades de sua empresa.
 
 ## Decisão
 
-Manter **Firebase Authentication**, contas individuais provisionadas pela equipe e **Custom Claims** assinadas: `tenant_id` e `papel=funcionario`. A API valida o token em cada rota protegida e deriva o tenant da identidade, nunca de um tenant informado em path, query ou body. Por convenção do contrato, `/me` devolve `tenantId` e `role`.
+Usar contas individuais no Firebase Authentication, preparadas pela equipe. O token deve conter as informações de identidade chamadas custom claims: `tenant_id`, que identifica a empresa, e `papel=funcionario`, que identifica a permissão admitida.
 
-Todos os funcionários têm as mesmas funcionalidades nas unidades do próprio tenant. Não há cadastro público, tela de gestão de usuários, restrição individual por unidade nem perfil separado de auditor. Token ausente/inválido/expirado retorna 401; ausência de tenant ou papel admitido retorna 403; recurso de outra empresa retorna 404 sem revelar existência.
+A API verifica o token em cada rota protegida e obtém a empresa a partir dele. Não aceita que o navegador escolha a empresa por caminho, consulta ou corpo da requisição. No contrato planejado, `/me` apresenta essa identidade como `tenantId` e `role`.
 
-Firestore direto permanece **deny-all** para clientes anônimos/autenticados. A API usa Admin SDK, que não é protegido pelas Rules; por isso ela precisa autorizar registros, históricos, cálculos, dashboard e relatórios. No ambiente demonstrado, validar tokens do Auth Emulator; cabeçalhos debug não substituem autenticação. Fora dele, validar tokens Firebase apropriados.
+Token ausente, inválido ou expirado retorna HTTP 401. Falta de empresa ou de papel permitido retorna HTTP 403. Ao consultar um recurso de outra empresa, retornar HTTP 404, da mesma forma que para um ID inexistente, evitando revelar sua existência. Funcionários da mesma empresa podem acessar todas as suas unidades.
 
-Dados pessoais mínimos ficam separados da trilha de revisões/snapshots, que usa UID opaco; logs não devem conter nome/e-mail. Políticas de retenção/base legal com dados reais exigem validação própria, não uma declaração de conformidade já alcançada.
+Bloquear acesso direto ao Firestore para clientes anônimos e autenticados, política chamada **deny-all**. A API utiliza Admin SDK, que ignora as Rules do Firestore. Por isso, a autorização precisa ser aplicada em cada operação da API, inclusive consultas históricas, cálculos e relatórios. As Rules não corrigem uma falha de autorização do Admin SDK.
+
+No ambiente local, verificar tokens do Auth Emulator. Fora dele, verificar os tokens Firebase apropriados. Cabeçalhos de debug não substituem autenticação. As sondas `/healthz` e `/readyz`, na raiz, são as exceções públicas planejadas para disponibilidade do serviço.
+
+Revisões e snapshots devem usar UID opaco. Manter a correspondência com nome e e-mail separada, sem dados pessoais nos logs. Políticas de retenção e uso de dados reais exigem validação própria.
 
 Alternativas descartadas:
-- **Quatro perfis e controle por unidade:** adiados porque pertenciam aos fluxos de aprovação/auditoria retirados; um perfil reduz combinações sem perder isolamento entre empresas.
-- **Conta única compartilhada ou tenant enviado pelo navegador:** rejeitados por perda de autoria e possibilidade de ampliar acesso indevidamente.
-- **Multi-tenancy nativo/SSO empresarial:** não necessário ao piloto; avaliar complexidade, recursos e custo somente se surgirem requisitos reais, sem pressupor preço vigente.
 
-Aplicação no CP2 (25/10/2026): Backend implementa tokens/tenant/papel em #11/#21; QA comprova os quatro casos por rota em #24; TL revisa em #7/#18 e DevOps prepara identidades/ambiente em #13. Somente /healthz e /readyz são exceções públicas planejadas. O /health legado precisa ser reconciliado por TL/Backend, sem transformar o cabeçalho debug em prova de login.
+- **Quatro perfis e restrição por loja:** adiados junto com aprovação e auditoria, para reduzir combinações de acesso e teste.
+- **Conta compartilhada ou empresa enviada pelo navegador:** comprometem autoria e isolamento.
+- **SSO empresarial ou multi-tenancy nativo:** avaliar somente com necessidade demonstrada, considerando complexidade e custo.
 
 ## Consequências
 
-- **Fica mais fácil:** Executar o CRUD com um conjunto único de permissões e reproduzir testes locais com contas individuais.
-- **Fica mais difícil:** Provisionamento e alteração de vínculo continuam administrativos; mudanças de claims exigem renovação/validação do token.
-- **Riscos e mitigação:** Vazamento entre tenants ou confiança indevida nas Rules. Centralizar o contexto de identidade, negar por padrão e testar tokens/IDs externos em todas as rotas.
-- **Gatilho de revisão:** Necessidade comprovada de aprovação segregada, permissão por unidade, gestão de contas na interface ou SSO. Exige novo planejamento, não extensão silenciosa do papel atual.
+Um conjunto único de permissões simplifica o uso e os testes, mas o provisionamento continua administrativo. Alterar claims exige renovar e validar o token.
+
+Testar negações por token ausente, expirado, papel incorreto e empresa incorreta, além de casos positivos entre lojas da mesma empresa. Também verificar acesso direto ao Firestore. O código de autorização encontrado não substitui essas evidências em execução.
+
+Revisar esta decisão quando houver necessidade comprovada de aprovação segregada, permissão individual por unidade, gestão de contas na interface ou SSO.

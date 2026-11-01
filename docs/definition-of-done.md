@@ -1,48 +1,57 @@
 # Definition of Done: CarbonTrace
 
-Atualizado em 25/10/2026 · [ADR-008](adr/ADR-008-recorte-crud.md). Aplicar o tipo de evidência à entrega; não confundir planejamento, documentação, implementação e homologação.
+Esta lista define quais evidências permitem considerar uma entrega concluída. Aplicar os itens pertinentes ao tipo de mudança e ao comportamento que ela pretende entregar. A descrição de um requisito, o código implementado e uma jornada testada são resultados diferentes.
+
+As regras de produto estão no [MoSCoW](backlog/MoSCoW.md), e a [rastreabilidade](backlog/rastreabilidade.md) relaciona capacidades a evidências. Os marcos acadêmicos permanecem na seção específica, sem substituir a avaliação da entrega.
 
 ## Toda entrega
 
-- [ ] Issue/critério de aceite identificados, sem declarar funções removidas como obrigatórias.
-- [ ] PR revisado por outra pessoa e verificações reais executadas; CI/resultado vinculados.
-- [ ] Documentação e matriz requisito → aceite → teste → resultado atualizadas.
-- [ ] Sem segredos ou dados pessoais em logs; não alegar ferramenta de varredura executada se houver apenas TODO no CI.
-- [ ] Nenhum recurso novo de nuvem sem justificativa/ADR; custo acompanhado.
-- [ ] Falhas, testes pulados e dependências explicitados; nenhum caso não executado marcado como aprovado.
+- [ ] Identificar a issue e descrever o critério de aceite atendido, com nome e referência. Não usar apenas um número sem contexto.
+- [ ] Explicar o resultado da mudança e suas limitações para o revisor.
+- [ ] Ter revisão por outra pessoa e vincular os resultados reais das verificações e do CI.
+- [ ] Atualizar documentação e vínculo entre requisito, critério, teste e resultado quando aplicável.
+- [ ] Verificar segredos e dados pessoais em logs. Se uma ferramenta for citada como evidência, informar o resultado da execução.
+- [ ] Justificar e registrar em ADR novos recursos de nuvem, acompanhando seu custo.
+- [ ] Identificar falhas, dependências e testes pulados ou não executados, sem contá-los como aprovados.
 
 ## Alteração somente documental
 
-- [ ] Visão, backlog/IDs, ADRs, exemplos e contrato-alvo coerentes.
-- [ ] OpenAPI lintada e referências/exemplos validados quando alterados.
-- [ ] Links internos e cinco jornadas conferidos; itens adiados explicitamente rotulados.
-- [ ] Estado planejado separado do implementado; mudança documental não encerra automaticamente issue de software.
-- [ ] Workflow/CODEOWNERS e código do CarbonTrace preservados nesta revisão de escopo.
+- [ ] Conferir consistência entre visão, prioridades, IDs, ADRs, exemplos e contrato planejado.
+- [ ] Explicar termos e referências para que o trecho seja compreensível sem reconstruir outros documentos.
+- [ ] Verificar links, âncoras e descrição das cinco jornadas. Manter as exclusões e prioridades acordadas.
+- [ ] Validar a OpenAPI e seus exemplos quando alterados. Em revisão textual, comparar sua estrutura para confirmar que as regras do contrato foram preservadas.
+- [ ] Distinguir funcionalidades planejadas, código encontrado e testes executados. Uma alteração documental não encerra automaticamente uma issue de software.
+- [ ] Preservar código da aplicação, workflow e CODEOWNERS quando a entrega for a revisão textual aqui descrita.
 
 ## Implementação, quando aplicável
 
-- [ ] Testes relevantes ligados ao aceite, incluindo contrato e EP/BVA; ambiente, versão e comandos reproduzíveis.
-- [ ] UI com carregando, vazio, erro e sucesso; teclado, rótulos e status com texto e ícone além da cor. Confirmação de cancelamento somente quando essa função for implementada.
-- [ ] Cada rota protegida valida token Firebase, tenant e papel funcionario; testar sem token, expirado, papel errado e empresa errada. Exceções públicas planejadas: /healthz e /readyz. Firestore direto deny-all, com testes para anônimo e autenticado.
-- [ ] Decimal/strings para domínio, ROUND_HALF_EVEN e nenhuma soma de páginas como total da rede.
-- [ ] No CP2, preservar entrada original, autoria/datas, fator/versão/valor e resultado; B não altera A e o cálculo original se reproduz. Revisões concorrentes, cancelamento, janela de 24h e snapshots completos da rede aplicam-se às entregas posteriores, sem apagar histórico existente.
-- [ ] Fatores versionados/preliminares corretamente identificados e recálculo histórico consistente.
-- [ ] Queries paginadas/controladas; sem listeners amplos sem justificativa.
-- [ ] J5, quando implementada, exporta PDF/CSV do mesmo snapshot e documenta origem/pendências.
-- [ ] Metas do caderno verificadas nos marcos aplicáveis; alterações dependem do tutor.
+- [ ] Vincular testes aos critérios entregues, com ambiente, versão e comandos reproduzíveis. Incluir contrato e testes de partições e fronteiras (EP/BVA) pertinentes.
+- [ ] Conferir estados de carregamento, vazio, erro e sucesso. Verificar teclado, rótulos e status com texto e ícone além da cor. Ao implementar cancelamento, conferir confirmação e aviso sobre a ausência de reativação.
+- [ ] Validar token Firebase, empresa e papel `funcionario` em cada rota protegida. Testar sem token, expirado, papel incorreto e empresa incorreta. Permitir as unidades da própria empresa.
+- [ ] Conferir as exceções públicas `/healthz` e `/readyz` e o bloqueio direto ao Firestore para clientes anônimos e autenticados.
+- [ ] Usar Decimal e texto decimal para valores do domínio. Preservar valores exatos e aplicar `ROUND_HALF_EVEN` com três casas na apresentação. Não calcular total da rede pela soma de uma página.
+- [ ] Guardar os dados exigidos para explicar o cálculo entregue, incluindo consumo, conversão, autoria, datas e valor e versão do fator. Um fator novo não deve alterar um cálculo salvo.
+- [ ] Ao entregar histórico, conferir revisões, motivos, concorrência e preservação de cálculos anteriores. Ao entregar idempotência, testar reenvio e conflito conforme o contrato.
+- [ ] Identificar corretamente fatores sintéticos, preliminares e verificados, com reprodução histórica coerente.
+- [ ] Usar consultas paginadas e controladas. Justificar listeners amplos.
+- [ ] Ao entregar exportação, conferir PDF e CSV do mesmo snapshot, com origem e pendências.
+- [ ] Verificar metas de qualidade e operação nos marcos aplicáveis, com evidências. Alterações das exigências do curso dependem do tutor.
 
 ## Evidências específicas do CP2
 
-- [ ] J1-J3 com UI/API/emuladores reais; checkout limpo e Compose sem ajustes manuais, persistência após recarga e caso de erro amigável.
-- [ ] Backend/TL documentam o teto concreto antes dos testes de fronteira; QA testa abaixo/no/acima, zero, negativo, unidade e mês, com resultados conferidos à mão.
-- [ ] QA publica /docs/rastreabilidade.md e /docs/relatorio-testes-v1.md em CarbonTrace, com totais executados/aprovados/reprovados/pulados, cobertura e BUG-xxx. Bugs em /docs/bugs/BUG-xxx.md, vinculados às issues responsáveis.
-- [ ] CI da aplicação executa lint/build/testes e bloqueia merge com falha; PR revisado por outra pessoa. Pipeline completo de produção/deploy pertence aos marcos posteriores.
-- [ ] PO registra revisões datadas S3/S4, confere a matriz, testa pessoalmente e escreve demo de 5 a 10 linhas incluindo erro.
-- [ ] DevOps produz prints da calculadora e do faturamento, com premissas/data; PO confere gasto acumulado até US$ 5. Excesso exige motivo/ações em /docs/finops e apresentação ao tutor.
-- [ ] J4/J5 e metas posteriores não impedem o aceite do núcleo; funcionalidade documentalmente descrita não equivale a funcionalidade entregue.
+Esta seção preserva o compromisso de avaliação definido em 25/10/2026. São evidências exigidas para o recorte de cadastro, coleta e cálculo, e não uma declaração de que esse checkpoint foi aprovado. A conferência da issue #15, incluindo resultados e pendências, está no [registro do PO](backlog/aceite-cp2-po.md).
+
+- [ ] Demonstrar as três jornadas com interface, API e emuladores reais, incluindo recarga e mensagem de erro. Inicializar a partir de checkout limpo e Compose, sem ajustes manuais não documentados.
+- [ ] Confirmar e documentar os tetos de consumo com Backend e TL antes dos testes de fronteira. QA verifica abaixo, no e acima do teto, além de zero, negativo, medida e mês, com resultados conferidos à mão.
+- [ ] Preservar consumo original, autoria, datas, fator, versão, valor e resultado. Reproduzir o cálculo original mesmo após disponibilizar outro fator. Os mecanismos completos de revisão, cancelamento, idempotência de 24 horas e snapshot da rede continuavam para as entregas posteriores.
+- [ ] QA publica `docs/rastreabilidade.md` e `docs/relatorio-testes-v1.md` no CarbonTrace, identificando executados, aprovados, reprovados, pulados, cobertura e falhas. Registros `docs/bugs/BUG-xxx.md` devem apontar para as issues responsáveis.
+- [ ] O CI executa lint, build e testes, e o merge com falha é bloqueado. A revisão do PR é feita por outra pessoa. O pipeline completo de produção pertence aos marcos posteriores.
+- [ ] PO registra as revisões S3 e S4 quando realizadas, confere a matriz, testa o fluxo pessoalmente e prepara demonstração de cinco a dez linhas, incluindo um erro.
+- [ ] DevOps fornece estimativa e faturamento com premissas e data. PO confere gasto acumulado até US$ 5. Excesso exige justificativa e ações em `docs/finops` na aplicação e apresentação ao tutor.
+- [ ] Dashboard, PDF e CSV permanecem obrigatórios no MVP, mas não impedem o aceite do núcleo desse recorte histórico.
 
 ## N/A e aceite
 
-Marcar item não aplicável com justificativa N/A e revisão explícita. N/A não substitui falha ou teste pulado. Nesta revisão documental não se exige fingir implementação/teste de quatro papéis, aprovação ou fechamento, que foram adiados.
+Marcar um item como não aplicável exige justificativa e revisão explícita. N/A não substitui falha, teste pulado ou requisito ainda pendente. Uma mudança documental deve comprovar sua própria coerência e validação, sem simular testes de funcionalidades não implementadas.
 
-A revisão do produto foi aprovada pelo responsável; o gate depende de evidências e do processo com o tutor. O CI existente possui TODOs e não prova sozinho segurança ou testes da aplicação.
+O responsável pelo produto aprovou o recorte registrado no ADR-008. O aceite de uma entrega e a aprovação dos marcos dependem das evidências e do processo com o tutor. As etapas TODO no workflow deste repositório não comprovam testes ou segurança da aplicação.

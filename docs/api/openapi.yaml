@@ -2,29 +2,30 @@ openapi: 3.1.0
 info:
   title: 'CarbonTrace API: contrato-alvo'
   version: 0.2.0
-  description: Comportamento planejado conforme ADR-008 (23/10/2026), não comprovação de implementação. Um perfil
-    funcionario acessa todas as unidades do próprio tenant. Claims tenant_id/papel, sem tenant selecionável pelo
-    cliente. Decimal em strings; sem quatro perfis, aprovação, fechamento, publicação de fatores pela API ou hashes
-    obrigatórios. J1-J3 no CP2; J4/J5 obrigatórias no MVP posterior. Este contrato completo inclui evolução
-    pós-CP2 (revisões/cancelamento, janela de 24h e snapshots de rede); TL/Backend documentam o recorte
-    mínimo efetivamente entregue antes dos testes de contrato. Saúde pública planejada em /healthz e /readyz.
-    O /health da aplicação é legado e precisa de adequação, não é exceção adicional autorizada.
+  description: Contrato planejado do CarbonTrace para registrar consumos mensais de lojas, calcular emissões com
+    fatores versionados e preservar resultados consultáveis. O funcionário acessa as unidades da própria empresa,
+    identificada pelo token Firebase. Quantidades, fatores e emissões trafegam como texto decimal. Correções criam
+    revisões, cancelamentos preservam a origem e cálculos salvos guardam snapshots. Dashboard e relatórios consultam
+    esses snapshots. A API implementada possui diferenças de rotas, dados e comportamento, descritas em docs/backlog/rastreabilidade.md.
+    A versão deste contrato não comprova compatibilidade com a aplicação. As sondas públicas /healthz e /readyz
+    usam a raiz, e as operações de negócio usam /v1.
 servers:
 - url: /v1
-  description: Prefixo do contrato-alvo, distinto das rotas implementadas atuais.
+  description: Prefixo das operações de negócio deste contrato planejado. Consultar o guia da API para as diferenças
+    em relação à implementação.
 tags:
 - name: Transversal
-  description: Saúde e identidade
+  description: Disponibilidade do serviço e identidade do funcionário autenticado.
 - name: J1
-  description: Unidades e fontes
+  description: Cadastro das lojas da empresa e vínculo das fontes de consumo esperadas em cada uma.
 - name: J2
-  description: Coleta, correção e cancelamento
+  description: Consumos mensais por loja e fonte, com revisões para correção e cancelamento.
 - name: J3
-  description: Fatores e snapshots reproduzíveis
+  description: Seleção de fatores versionados e preservação dos dados e resultados de cada cálculo.
 - name: J4
-  description: Consolidação, ranking e alertas
+  description: Totais da rede, pendências de coleta e comparação de lojas no cálculo selecionado.
 - name: J5
-  description: PDF/CSV rastreável
+  description: Exportação dos mesmos dados de um cálculo salvo em PDF ou CSV.
 security:
 - bearerAuth: []
 paths:
@@ -36,10 +37,11 @@ paths:
       - Transversal
       operationId: getHealth
       summary: Verificar saúde
-      description: Prova de vida pública planejada para o CP2, na raiz. Substitui o /health legado; não comprova implementação.
+      description: Verifica se o processo da API está ativo. A consulta é pública, na raiz, e não deve depender
+        de autenticação ou de leitura de dados de clientes.
       responses:
         '200':
-          description: Operação concluída
+          description: O processo está ativo.
           content:
             application/json:
               schema:
@@ -57,10 +59,11 @@ paths:
       - Transversal
       operationId: getReadiness
       summary: Verificar prontidão
-      description: Prontidão pública planejada para o CP2, na raiz. Falha de dependência necessária retorna 503; não comprova implementação.
+      description: Verifica se o serviço está pronto para atender, incluindo a disponibilidade de dependências necessárias.
+        Consulta pública na raiz. Uma dependência indisponível produz HTTP 503.
       responses:
         '200':
-          description: Operação concluída
+          description: O serviço está pronto para atender.
           content:
             application/json:
               schema:
@@ -78,10 +81,11 @@ paths:
       - Transversal
       operationId: getMe
       summary: Consultar identidade e empresa
-      description: Consultar identidade e empresa. Contrato-alvo; consultar ADR-008.
+      description: Apresenta o UID, a empresa e o papel obtidos do token verificado. A empresa não é escolhida por
+        parâmetro do cliente.
       responses:
         '200':
-          description: Operação concluída
+          description: Identidade do funcionário e empresa associada ao token.
           content:
             application/json:
               schema:
@@ -108,10 +112,11 @@ paths:
       - J1
       operationId: listFacilities
       summary: Listar unidades
-      description: Listar unidades. Contrato-alvo; consultar ADR-008.
+      description: Lista as lojas, filiais ou franquias da empresa autenticada. A resposta usa paginação por cursor,
+        com padrão de 20 e máximo de 100 itens.
       responses:
         '200':
-          description: Operação concluída
+          description: Página de unidades da empresa e cursor para continuar a consulta.
           content:
             application/json:
               schema:
@@ -136,10 +141,11 @@ paths:
       - J1
       operationId: createFacility
       summary: Cadastrar unidade
-      description: Cadastrar unidade. Contrato-alvo; consultar ADR-008.
+      description: Cadastra código e nome de uma unidade na empresa autenticada. Campos só com espaços são inválidos.
+        Código já utilizado nessa empresa gera conflito HTTP 409.
       responses:
         '201':
-          description: Operação concluída
+          description: Unidade cadastrada com seu identificador e estado de atividade.
           content:
             application/json:
               schema:
@@ -178,10 +184,11 @@ paths:
       - J1
       operationId: getFacility
       summary: Consultar unidade
-      description: Consultar unidade. Contrato-alvo; consultar ADR-008.
+      description: Consulta uma unidade da empresa autenticada. Um ID inexistente ou pertencente a outra empresa
+        retorna HTTP 404, sem revelar a existência de dados externos.
       responses:
         '200':
-          description: Operação concluída
+          description: Dados da unidade solicitada.
           content:
             application/json:
               schema:
@@ -210,10 +217,11 @@ paths:
       - J1
       operationId: updateFacility
       summary: Editar ou desativar unidade
-      description: Desativação bloqueia novas coletas, sem apagar entradas ou alterar snapshots anteriores.
+      description: Edita código, nome ou estado de atividade da unidade. Desativar bloqueia novas coletas e preserva
+        consumos e snapshots anteriores. Não retirar silenciosamente os registros históricos dos resultados.
       responses:
         '200':
-          description: Operação concluída
+          description: Unidade com os dados e o estado de atividade atualizados.
           content:
             application/json:
               schema:
@@ -250,10 +258,11 @@ paths:
       - J1
       operationId: listSources
       summary: Consultar fontes vinculadas
-      description: Consultar fontes vinculadas. Contrato-alvo; consultar ADR-008.
+      description: Consulta as fontes vinculadas à unidade, incluindo vínculos inativos para permitir compreender
+        os consumos históricos. Cada vínculo identifica um tipo do catálogo fixo.
       responses:
         '200':
-          description: Operação concluída
+          description: Fontes vinculadas à unidade solicitada.
           content:
             application/json:
               schema:
@@ -277,10 +286,11 @@ paths:
       - J1
       operationId: addSource
       summary: Vincular fonte do catálogo
-      description: Vincular fonte do catálogo. Contrato-alvo; consultar ADR-008.
+      description: 'Vincula à unidade um dos quatro tipos do catálogo: eletricidade, diesel de frota, gasolina de
+        frota ou GLP estacionário. Há um vínculo por tipo na unidade.'
       responses:
         '201':
-          description: Operação concluída
+          description: Fonte vinculada à unidade, com identificador próprio.
           content:
             application/json:
               schema:
@@ -312,10 +322,11 @@ paths:
       - J1
       operationId: updateSource
       summary: Ativar ou desativar fonte
-      description: Tipo não pode ser trocado. Não apagar lançamentos/cálculos anteriores nem subtrair dados silenciosamente.
+      description: Ativa ou desativa o vínculo da fonte com a unidade. O tipo da fonte não pode ser trocado. Desativar
+        impede novas coletas e preserva os consumos e cálculos anteriores.
       responses:
         '200':
-          description: Operação concluída
+          description: Vínculo de fonte com o estado de atividade atualizado.
           content:
             application/json:
               schema:
@@ -348,10 +359,11 @@ paths:
       - J1
       operationId: getSourceCatalog
       summary: Consultar quatro fontes permitidas
-      description: Consultar quatro fontes permitidas. Contrato-alvo; consultar ADR-008.
+      description: Apresenta os quatro tipos de fonte permitidos, seu escopo, unidade-base e medidas aceitas. Eletricidade
+        aceita kWh e MWh; diesel e gasolina aceitam L; GLP aceita kg.
       responses:
         '200':
-          description: Operação concluída
+          description: Catálogo de tipos de fonte com medidas e escopos permitidos.
           content:
             application/json:
               schema:
@@ -396,10 +408,11 @@ paths:
       - J2
       operationId: listRecords
       summary: Listar consumos mensais
-      description: Listar consumos mensais. Contrato-alvo; consultar ADR-008.
+      description: Lista os lançamentos mensais da unidade autorizada. Cada lançamento identifica fonte e competência
+        e apresenta sua revisão vigente. A listagem usa os filtros e o cursor definidos neste contrato.
       responses:
         '200':
-          description: Operação concluída
+          description: Página de lançamentos mensais da unidade e cursor de continuação.
           content:
             application/json:
               schema:
@@ -426,11 +439,13 @@ paths:
       - J2
       operationId: createRecord
       summary: Cadastrar consumo mensal
-      description: Uma chave por unidade/fonte/competência. Fonte ativa; quantidade >=0; unidade compatível. Zero
-        explícito é válido. Duplicidade retorna 409, salvo reenvio idempotente.
+      description: Registra um consumo para uma fonte ativa em uma competência no formato AAAA-MM. Quantidade deve
+        ser texto decimal finito, não negativo e dentro do teto confirmado para a fonte. Zero explícito é válido;
+        ausência não vira zero. Loja, fonte e competência identificam um lançamento único, inclusive após cancelamento.
+        Nova entrada duplicada retorna HTTP 409, enquanto reenvio idempotente retorna o recurso anterior.
       responses:
         '201':
-          description: Operação concluída
+          description: Lançamento registrado com sua primeira revisão e os dados originais.
           content:
             application/json:
               schema:
@@ -483,10 +498,11 @@ paths:
       - J2
       operationId: getRecord
       summary: Consultar lançamento corrente
-      description: Consultar lançamento corrente. Contrato-alvo; consultar ADR-008.
+      description: Consulta o lançamento identificado na unidade e sua revisão vigente. A consulta deve preservar
+        a identificação de loja, fonte e mês mesmo após correção ou cancelamento.
       responses:
         '200':
-          description: Operação concluída
+          description: Lançamento e sua revisão vigente.
           content:
             application/json:
               schema:
@@ -528,10 +544,11 @@ paths:
       - J2
       operationId: listRevisions
       summary: Consultar histórico de revisões
-      description: Consultar histórico de revisões. Contrato-alvo; consultar ADR-008.
+      description: Consulta as revisões preservadas de um lançamento. Cada revisão identifica quantidade, medida,
+        estado, autoria, data, motivo e referência à anterior.
       responses:
         '200':
-          description: Operação concluída
+          description: Página do histórico de revisões do lançamento.
           content:
             application/json:
               schema:
@@ -559,12 +576,13 @@ paths:
       - J2
       operationId: correctRecord
       summary: Corrigir quantidade preservando origem
-      description: Cria revisão ativa com quantidade/unidade compatível, motivo e revisão-base. Não altera identificação
-        unidade/fonte/competência; não corrige registro cancelado. Base desatualizada retorna 409. Reenvio idempotente
-        retorna anterior sem nova revisão.
+      description: Cria uma revisão ativa com quantidade e medida compatível, motivo e revisão-base. Preserva a
+        revisão anterior e não altera loja, fonte ou competência. Base desatualizada retorna HTTP 409. Verificar
+        idempotência antes da base para reconhecer reenvio já concluído. Cálculos anteriores permanecem associados
+        aos dados originais.
       responses:
         '201':
-          description: Operação concluída
+          description: Nova revisão ativa do lançamento, preservando o histórico anterior.
           content:
             application/json:
               schema:
@@ -618,11 +636,12 @@ paths:
       - J2
       operationId: cancelRecord
       summary: Cancelar sem apagar histórico
-      description: Após confirmação na interface, cria revisão cancelled e retira do total corrente. Preserva snapshot
-        anterior e reserva a chave. Sem exclusão física ou reativação. Reenvio idempotente não gera revisão extra.
+      description: Cria uma revisão cancelled com motivo e revisão-base, após confirmação na interface. Novos totais
+        excluem o consumo, enquanto revisões e snapshots anteriores são preservados. A chave de loja, fonte e competência
+        permanece reservada e não há reativação no MVP. Reenvio idempotente não cria outra revisão.
       responses:
         '201':
-          description: Operação concluída
+          description: Revisão de cancelamento com referência ao histórico preservado.
           content:
             application/json:
               schema:
@@ -674,10 +693,11 @@ paths:
       - J3
       operationId: listFactorVersions
       summary: Consultar versões preparadas pela equipe
-      description: Consultar versões preparadas pela equipe. Contrato-alvo; consultar ADR-008.
+      description: Consulta as versões de fatores preparadas pela equipe fora da aplicação. A resposta permite identificar
+        vigência, metodologia e fatores disponíveis sem oferecer publicação ou edição.
       responses:
         '200':
-          description: Operação concluída
+          description: Página de versões de fatores disponíveis para consulta.
           content:
             application/json:
               schema:
@@ -703,10 +723,12 @@ paths:
       - J3
       operationId: getFactorVersion
       summary: Consultar fatores imutáveis
-      description: Consultar fatores imutáveis. Contrato-alvo; consultar ADR-008.
+      description: Consulta uma versão preservada de fatores, com vigência, metodologia, valores, unidades, referências
+        e status. Fatores sintéticos ou preliminares devem ser identificados, sem alegar verificação ambiental apenas
+        por haver uma referência.
       responses:
         '200':
-          description: Operação concluída
+          description: Versão de fatores e metodologia solicitadas.
           content:
             application/json:
               schema:
@@ -743,10 +765,11 @@ paths:
       - J3
       operationId: listCalculations
       summary: Listar snapshots salvos
-      description: Listar snapshots salvos. Contrato-alvo; consultar ADR-008.
+      description: Lista os cálculos salvos da empresa autenticada. Cada item representa um snapshot preservado
+        e não deve ser atualizado quando os consumos vigentes ou fatores mudarem.
       responses:
         '200':
-          description: Operação concluída
+          description: Página de cálculos preservados e cursor de continuação.
           content:
             application/json:
               schema:
@@ -773,12 +796,13 @@ paths:
       - J3
       operationId: createCalculation
       summary: Calcular e salvar snapshot corrente
-      description: Captura uma revisão corrente não cancelada por lançamento, configurações, entradas, fatores compatíveis
-        vigentes, conversões, metodologia e valores exatos. Inclui pendências e totais parciais rotulados. A opção
-        facilityId restringe à unidade da própria empresa. Não exige aprovação/fechamento.
+      description: Calcula os consumos vigentes do mês e do recorte solicitado. Captura uma revisão não cancelada
+        por lançamento, fontes esperadas, conversões, fatores compatíveis, metodologia, autoria, datas e resultados
+        exatos. Ausência de coleta gera pendência, não zero. Fator incompatível ou ausente retorna HTTP 422. Salvar
+        um novo cálculo não altera snapshots anteriores.
       responses:
         '201':
-          description: Operação concluída
+          description: Snapshot criado com os dados utilizados e os resultados do cálculo.
           content:
             application/json:
               schema:
@@ -855,10 +879,11 @@ paths:
       - J3
       operationId: getCalculation
       summary: Consultar resultado e origem
-      description: Consultar resultado e origem. Contrato-alvo; consultar ADR-008.
+      description: Consulta o snapshot identificado, incluindo as entradas, revisões, conversões, fatores, metodologia
+        e resultados que explicam seus números. Não reconstruir a consulta usando consumos ou fatores atuais.
       responses:
         '200':
-          description: Operação concluída
+          description: Cálculo preservado com resultados e referências de origem.
           content:
             application/json:
               schema:
@@ -927,12 +952,12 @@ paths:
       - J3
       operationId: recalculate
       summary: Reproduzir com entradas e fatores originais
-      description: Recompõe exclusivamente o snapshot salvo, mesmo após B/correção/cancelamento. Não altera original
-        nem usa fatores correntes. Resultado esperado differenceKgCo2e=0 e matchesOriginal=true; divergência deve
-        ser registrada como falha.
+      description: Reproduz exclusivamente os dados e fatores do snapshot salvo, mesmo após novo fator, correção
+        ou cancelamento. Não altera o original nem cria revisão de consumo. Apresenta o cálculo recomposto e a diferença
+        em kgCO2e, que deve ser zero ao reproduzir corretamente o resultado.
       responses:
         '200':
-          description: Operação concluída
+          description: Cálculo recomposto, diferença em kgCO2e e indicação de correspondência com o original.
           content:
             application/json:
               schema:
@@ -1005,13 +1030,13 @@ paths:
       - J4
       operationId: getSummary
       summary: Consultar total e ranking do snapshot
-      description: Somar o snapshot completo autorizado, não a página. Itens incluem completas e pendentes; completas/ativas
-        com >=1 fonte são ordenadas por total decrescente/código e recebem posição. Pendentes sem posição. Totais
-        parciais/ausência explícitos. Mediana calculada somente das elegíveis, inclusive zeros; exibição em 3 casas
-        ROUND_HALF_EVEN com diferença de arredondamento.
+      description: Consolida o snapshot completo da empresa, e não apenas a página de itens exibida. Mostra totais
+        por escopo, unidades completas e pendências, além da diferença visual de arredondamento. Ranking usa emissões
+        decrescentes e desempate por código. Somente unidades ativas com ao menos uma fonte esperada e coleta completa
+        são elegíveis para a comparação.
       responses:
         '200':
-          description: Operação concluída
+          description: Totais do snapshot, pendências, comparação e página de unidades.
           content:
             application/json:
               schema:
@@ -1067,13 +1092,13 @@ paths:
       - J4
       operationId: getOutliers
       summary: Consultar alertas pela mediana
-      description: 'Somente completas/ativas com >=1 fonte. >=3 elegíveis e mediana>0: abs((valor-mediana)/mediana*100)>50,
-        antes de arredondar. Igual a 50 não alerta. Menos de 3: insufficient_sample; caso contrário mediana zero:
-        zero_median. Nesses casos items=[] e nenhuma classificação. Operacional, sem alegação estatística/eficiência;
-        mediana usa todo o snapshot, não a página.'
+      description: Compara emissões absolutas das unidades ativas e completas, com ao menos uma fonte esperada no
+        snapshot. Exige pelo menos três elegíveis e mediana positiva. Calcula desvio=(valor-mediana)/mediana*100
+        antes do arredondamento visual. Há alerta somente quando abs(desvio)>50. Exatamente +50% ou -50% não alerta.
+        Sem unidades suficientes ou com mediana zero, informar o estado sem classificar desvios.
       responses:
         '200':
-          description: Operação concluída
+          description: Análise dos desvios, condição de comparação e página de unidades com alerta.
           content:
             application/json:
               schema:
@@ -1111,13 +1136,14 @@ paths:
       - J5
       operationId: generateReport
       summary: Gerar PDF ou CSV síncrono do snapshot
-      description: Must do MVP até 05/12, fora das 10 issues ativas CP2. Ambos usam mesmo calculationId imutável e incluem
-        referências/revisões, fatores, metodologia, UID/datas e pendências/preliminaridade. Sem aprovação, fechamento,
-        job, Storage obrigatório ou manifesto. CSV vazio contém cabeçalho; PDF vazio explica ausência de registros.
+      description: Gera de forma síncrona PDF ou CSV do calculationId salvo. Ambos os formatos usam o mesmo snapshot,
+        com revisões, fatores, metodologia, autoria, datas e pendências. Um fator novo, correção ou cancelamento
+        não altera a reexportação histórica; a data de geração pode mudar. Não exige fechamento, job ou armazenamento
+        permanente. Sem registros, CSV contém cabeçalho e PDF explica a ausência. O arquivo não constitui certificação.
       responses:
         '200':
-          description: Arquivo conforme formato solicitado; nome e MIME coerentes. Dados do snapshot não mudam;
-            data de geração pode mudar.
+          description: Arquivo do snapshot no formato solicitado, com nome e tipo de conteúdo coerentes. Os dados
+            preservados não mudam na reexportação, mas a data de geração pode mudar.
           headers:
             Content-Disposition:
               description: attachment; filename=carbontrace.pdf ou carbontrace.csv
@@ -1161,7 +1187,8 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Token Firebase verificado pela API; claims tenant_id e papel=funcionario.
+      description: ID token Firebase verificado pela API. A claim tenant_id identifica a empresa e papel deve ser
+        funcionario. A empresa não é escolhida pelo cliente em parâmetro da requisição.
   parameters:
     Limit:
       name: limit
@@ -1171,28 +1198,34 @@ components:
         minimum: 1
         maximum: 100
         default: 20
+      description: Quantidade de itens por página. O padrão é 20 e o máximo é 100. Não limita os dados usados no
+        total ou na mediana do snapshot.
     Cursor:
       name: cursor
       in: query
       schema:
         type: string
         minLength: 1
+      description: Cursor devolvido pela consulta anterior para continuar a listagem.
     Period:
       name: period
       in: query
       schema:
         $ref: '#/components/schemas/Period'
+      description: Mês de referência do consumo ou cálculo, no formato AAAA-MM.
     FacilityFilter:
       name: facilityId
       in: query
       schema:
         type: string
+      description: Identificador de unidade da própria empresa para restringir a consulta.
     CalculationIdQuery:
       name: calculationId
       in: query
       required: true
       schema:
         type: string
+      description: Identificador do snapshot salvo que será consultado. Não representa uma solicitação de novo cálculo.
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -1201,8 +1234,9 @@ components:
         type: string
         minLength: 1
         maxLength: 128
-      description: Alvo posterior ao CP2, não requisito do contrato mínimo J1-J3. Escopo tenant+usuário+operação+recurso; janela 24h; mesma chave com payload diferente retorna
-        409.
+      description: Identifica o reenvio de uma escrita por 24 horas, no escopo de empresa, usuário, operação e recurso.
+        Mesma chave com os mesmos dados retorna o recurso anterior sem nova revisão. Mesma chave com outros dados
+        retorna HTTP 409.
     facilityId:
       name: facilityId
       in: path
@@ -1210,6 +1244,7 @@ components:
       schema:
         type: string
         minLength: 1
+      description: Identificador da loja, filial ou franquia da empresa autenticada.
     sourceId:
       name: sourceId
       in: path
@@ -1217,6 +1252,7 @@ components:
       schema:
         type: string
         minLength: 1
+      description: Identificador da fonte vinculada à unidade, diferente do tipo de fonte do catálogo.
     recordId:
       name: recordId
       in: path
@@ -1224,6 +1260,8 @@ components:
       schema:
         type: string
         minLength: 1
+      description: Identificador do lançamento mensal, cuja identificação de loja, fonte e competência permanece
+        nas revisões.
     calculationId:
       name: calculationId
       in: path
@@ -1231,6 +1269,7 @@ components:
       schema:
         type: string
         minLength: 1
+      description: Identificador do snapshot preservado com dados e resultados de um cálculo.
     versionId:
       name: versionId
       in: path
@@ -1238,18 +1277,22 @@ components:
       schema:
         type: string
         minLength: 1
+      description: Identificador da versão imutável de fatores preparada pela equipe.
   schemas:
     DecimalString:
       type: string
       pattern: ^-?\d+(\.\d+)?$
-      description: Decimal finito exato, sem notação científica; nunca um número JSON.
+      description: Valor decimal finito em texto, sem notação científica. Usar Decimal no domínio e não converter
+        para ponto flutuante binário para calcular.
     QuantityString:
       type: string
       pattern: ^\d+(\.\d+)?$
-      description: Decimal finito >=0; precisão suportada validada pela API sem arredondamento silencioso.
+      description: Quantidade decimal finita e não negativa em texto. A API valida a precisão suportada e o teto
+        confirmado para a fonte, sem arredondamento silencioso.
     Period:
       type: string
       pattern: ^\d{4}-(0[1-9]|1[0-2])$
+      description: Mês de referência do consumo ou cálculo, no formato AAAA-MM, com mês entre 01 e 12.
     SourceType:
       type: string
       enum:
@@ -1257,6 +1300,8 @@ components:
       - diesel
       - gasoline
       - lpg
+      description: 'Tipo de fonte coberto pelo MVP: eletricidade comprada, diesel ou gasolina de frota própria e
+        GLP estacionário.'
     Unit:
       type: string
       enum:
@@ -1264,11 +1309,13 @@ components:
       - MWh
       - L
       - kg
+      description: Medida do consumo. Eletricidade aceita kWh ou MWh, diesel e gasolina aceitam L, e GLP aceita
+        kg.
     Reason:
       type: string
       minLength: 1
       pattern: \S
-      description: Motivo com pelo menos um caractere não branco.
+      description: Motivo da correção ou do cancelamento. Deve conter ao menos um caractere que não seja espaço.
     UserProfile:
       type: object
       additionalProperties: false
@@ -1279,6 +1326,7 @@ components:
       properties:
         uid:
           type: string
+          description: Identificador opaco do usuário autenticado.
         tenantId:
           type: string
         role:
@@ -1289,6 +1337,7 @@ components:
       - uid: user-1
         tenantId: empresa-a
         role: funcionario
+      description: Identidade consultada a partir do token verificado, com empresa e papel do funcionário.
     FacilityCreate:
       type: object
       additionalProperties: false
@@ -1300,13 +1349,16 @@ components:
           type: string
           minLength: 1
           pattern: \S
+          description: Código da unidade, único dentro da empresa.
         name:
           type: string
           minLength: 1
           pattern: \S
+          description: Nome da unidade para identificação pelo funcionário.
       examples:
       - code: LOJA-01
         name: Loja Centro
+      description: Código e nome necessários para cadastrar uma loja, filial ou franquia.
     FacilityUpdate:
       type: object
       additionalProperties: false
@@ -1316,13 +1368,17 @@ components:
           type: string
           minLength: 1
           pattern: \S
+          description: Código da unidade, único dentro da empresa.
         name:
           type: string
           minLength: 1
           pattern: \S
+          description: Nome da unidade para identificação pelo funcionário.
         isActive:
           type: boolean
+          description: Indica se a unidade ou o vínculo de fonte aceita novas coletas.
       minProperties: 1
+      description: Dados editáveis da unidade. Desativação bloqueia novas coletas sem apagar o histórico.
     Facility:
       type: object
       additionalProperties: false
@@ -1336,15 +1392,19 @@ components:
           type: string
         code:
           type: string
+          description: Código da unidade, único dentro da empresa.
         name:
           type: string
+          description: Nome da unidade para identificação pelo funcionário.
         isActive:
           type: boolean
+          description: Indica se a unidade ou o vínculo de fonte aceita novas coletas.
       examples:
       - id: fac-1
         code: LOJA-01
         name: Loja Centro
         isActive: true
+      description: Unidade da empresa com identificação de negócio e estado de atividade.
     EmissionSourceCreate:
       type: object
       additionalProperties: false
@@ -1353,6 +1413,7 @@ components:
       properties:
         type:
           $ref: '#/components/schemas/SourceType'
+      description: Tipo do catálogo a vincular à unidade como fonte de consumo esperada.
     EmissionSourceUpdate:
       type: object
       additionalProperties: false
@@ -1361,6 +1422,8 @@ components:
       properties:
         isActive:
           type: boolean
+          description: Indica se a unidade ou o vínculo de fonte aceita novas coletas.
+      description: Alteração do estado de atividade do vínculo de fonte, sem mudar seu tipo.
     EmissionSource:
       type: object
       additionalProperties: false
@@ -1374,10 +1437,13 @@ components:
           type: string
         facilityId:
           type: string
+          description: Identificador da unidade à qual este dado pertence.
         type:
           $ref: '#/components/schemas/SourceType'
         isActive:
           type: boolean
+          description: Indica se a unidade ou o vínculo de fonte aceita novas coletas.
+      description: Vínculo entre uma unidade e um tipo do catálogo de fontes.
     SourceCatalogEntry:
       type: object
       additionalProperties: false
@@ -1396,10 +1462,13 @@ components:
           - '2'
         baseUnit:
           $ref: '#/components/schemas/Unit'
+          description: Medida-base em que o fator deve ser aplicado.
         acceptedUnits:
           type: array
           items:
             $ref: '#/components/schemas/Unit'
+          description: Medidas compatíveis com esta fonte de consumo.
+      description: Fonte suportada, seu escopo, medida-base e medidas aceitas na coleta.
     ActivityRecordCreate:
       type: object
       additionalProperties: false
@@ -1411,17 +1480,22 @@ components:
       properties:
         sourceId:
           type: string
+          description: Identificador do vínculo de fonte na unidade.
         period:
           $ref: '#/components/schemas/Period'
+          description: Mês de referência no formato AAAA-MM.
         quantity:
           $ref: '#/components/schemas/QuantityString'
+          description: Quantidade de consumo em texto decimal, na medida informada.
         unit:
           $ref: '#/components/schemas/Unit'
+          description: Medida na qual o consumo foi informado.
       examples:
       - sourceId: src-1
         period: 2026-10
         quantity: '1'
         unit: MWh
+      description: Consumo de uma fonte vinculada à unidade em um mês de referência.
     ActivityRecordCorrection:
       type: object
       additionalProperties: false
@@ -1434,17 +1508,23 @@ components:
         baseRevision:
           type: integer
           minimum: 1
+          description: Número da revisão sobre a qual a operação foi preparada, usado para detectar conflito de
+            edição.
         quantity:
           $ref: '#/components/schemas/QuantityString'
+          description: Quantidade de consumo em texto decimal, na medida informada.
         unit:
           $ref: '#/components/schemas/Unit'
+          description: Medida na qual o consumo foi informado.
         justification:
           $ref: '#/components/schemas/Reason'
+          description: Motivo informado para a correção ou cancelamento.
       examples:
       - baseRevision: 1
         quantity: '1.2'
         unit: MWh
         justification: Conferência da conta
+      description: Quantidade e medida corrigidas, com motivo e revisão-base. A identificação do lançamento é preservada.
     ActivityRecordCancellation:
       type: object
       additionalProperties: false
@@ -1455,11 +1535,15 @@ components:
         baseRevision:
           type: integer
           minimum: 1
+          description: Número da revisão sobre a qual a operação foi preparada, usado para detectar conflito de
+            edição.
         justification:
           $ref: '#/components/schemas/Reason'
+          description: Motivo informado para a correção ou cancelamento.
       examples:
       - baseRevision: 2
         justification: Lançamento indevido
+      description: Motivo e revisão-base necessários para cancelar sem exclusão física.
     ActivityRevision:
       type: object
       additionalProperties: false
@@ -1479,17 +1563,22 @@ components:
           type: string
         recordId:
           type: string
+          description: Identificador do lançamento lógico de consumo.
         revision:
           type: integer
           minimum: 1
+          description: Número da revisão na sequência do lançamento.
         previousRevisionId:
           anyOf:
           - type: string
           - type: 'null'
+          description: Identificador da revisão anterior, quando houver.
         quantity:
           $ref: '#/components/schemas/QuantityString'
+          description: Quantidade de consumo em texto decimal, na medida informada.
         unit:
           $ref: '#/components/schemas/Unit'
+          description: Medida na qual o consumo foi informado.
         state:
           type: string
           enum:
@@ -1497,13 +1586,16 @@ components:
           - cancelled
         authorUid:
           type: string
+          description: UID de quem registrou o consumo ou a revisão preservada.
         createdAt:
           type: string
           format: date-time
+          description: Data e hora de criação deste registro.
         justification:
           anyOf:
           - $ref: '#/components/schemas/Reason'
           - type: 'null'
+          description: Motivo informado para a correção ou cancelamento.
       examples:
       - &id001
         id: rev-1
@@ -1516,6 +1608,7 @@ components:
         authorUid: user-1
         createdAt: '2026-10-23T12:00:00Z'
         justification: null
+      description: Versão preservada de um consumo ou cancelamento, com autoria e referência à revisão anterior.
     ActivityRecord:
       type: object
       additionalProperties: false
@@ -1530,18 +1623,23 @@ components:
           type: string
         facilityId:
           type: string
+          description: Identificador da unidade à qual este dado pertence.
         sourceId:
           type: string
+          description: Identificador do vínculo de fonte na unidade.
         period:
           $ref: '#/components/schemas/Period'
+          description: Mês de referência no formato AAAA-MM.
         currentRevision:
           $ref: '#/components/schemas/ActivityRevision'
+          description: Revisão vigente do lançamento, preservando a referência às anteriores.
       examples:
       - id: rec-1
         facilityId: fac-1
         sourceId: src-1
         period: 2026-10
         currentRevision: *id001
+      description: Lançamento lógico de uma fonte em uma unidade e competência, com sua revisão vigente.
     Factor:
       type: object
       additionalProperties: false
@@ -1562,16 +1660,20 @@ components:
           - '2'
         baseUnit:
           $ref: '#/components/schemas/Unit'
+          description: Medida-base em que o fator deve ser aplicado.
         kgCo2ePerUnit:
           $ref: '#/components/schemas/QuantityString'
+          description: Emissão em kgCO2e por unidade da medida-base.
         reference:
           type: string
           minLength: 1
+          description: Referência que deve ser conferida antes de apresentar o fator como verificado.
         status:
           type: string
           enum:
           - preliminary
           - verified
+      description: Valor que transforma consumo na medida-base em kgCO2e, com referência e condição de verificação.
     FactorVersion:
       type: object
       additionalProperties: false
@@ -1584,13 +1686,17 @@ components:
       properties:
         versionId:
           type: string
+          description: Identificador preservado desta versão de fatores.
         validFrom:
           $ref: '#/components/schemas/Period'
+          description: Primeira competência em que esta versão pode ser aplicada.
         methodologyVersion:
           type: string
+          description: Identificador da metodologia utilizada.
         methodologyDescription:
           type: string
           minLength: 1
+          description: Premissas e limites da metodologia fixa, incluindo o que já está incorporado aos fatores.
         factors:
           type: array
           items:
@@ -1607,6 +1713,7 @@ components:
           kgCo2ePerUnit: '0.5'
           reference: Massa sintética D01/D03
           status: preliminary
+      description: Conjunto preservado de fatores, com início de vigência e metodologia identificada.
     CalculationRequest:
       type: object
       additionalProperties: false
@@ -1615,10 +1722,13 @@ components:
       properties:
         period:
           $ref: '#/components/schemas/Period'
+          description: Mês de referência no formato AAAA-MM.
         facilityId:
           type: string
+          description: Identificador da unidade à qual este dado pertence.
       examples:
       - period: 2026-10
+      description: Mês e eventual unidade usados para calcular os consumos vigentes e salvar outro snapshot.
     CalculationLine:
       type: object
       additionalProperties: false
@@ -1645,12 +1755,16 @@ components:
       properties:
         recordId:
           type: string
+          description: Identificador do lançamento lógico de consumo.
         revisionId:
           type: string
+          description: Identificador da revisão de consumo utilizada no cálculo.
         facilityId:
           type: string
+          description: Identificador da unidade à qual este dado pertence.
         sourceId:
           type: string
+          description: Identificador do vínculo de fonte na unidade.
         sourceType:
           $ref: '#/components/schemas/SourceType'
         scope:
@@ -1660,34 +1774,48 @@ components:
           - '2'
         originalQuantity:
           $ref: '#/components/schemas/QuantityString'
+          description: Quantidade original preservada da revisão utilizada.
         originalUnit:
           $ref: '#/components/schemas/Unit'
+          description: Medida original do consumo preservado.
         conversionMultiplier:
           $ref: '#/components/schemas/QuantityString'
+          description: Multiplicador utilizado para converter a medida original para a medida-base.
         baseQuantity:
           $ref: '#/components/schemas/QuantityString'
+          description: Quantidade após a conversão para a medida-base do fator.
         baseUnit:
           $ref: '#/components/schemas/Unit'
+          description: Medida-base em que o fator deve ser aplicado.
         factorVersionId:
           type: string
+          description: Identificador da versão do fator utilizada no cálculo.
         factorValue:
           $ref: '#/components/schemas/QuantityString'
+          description: Valor decimal do fator efetivamente aplicado.
         factorReference:
           type: string
+          description: Referência do fator preservada para explicar o resultado.
         factorStatus:
           type: string
           enum:
           - preliminary
           - verified
+          description: Condição de verificação do fator utilizado.
         methodologyVersion:
           type: string
+          description: Identificador da metodologia utilizada.
         emissionKgCo2e:
           $ref: '#/components/schemas/QuantityString'
+          description: Emissão em kgCO2e calculada com os dados preservados.
         authorUid:
           type: string
+          description: UID de quem registrou o consumo ou a revisão preservada.
         recordedAt:
           type: string
           format: date-time
+          description: Data e hora do registro do consumo utilizado nesta linha.
+      description: Origem de uma parcela do resultado, preservando revisão do consumo, conversão e fator aplicado.
     FacilityResult:
       type: object
       additionalProperties: false
@@ -1705,28 +1833,39 @@ components:
       properties:
         facilityId:
           type: string
+          description: Identificador da unidade à qual este dado pertence.
         code:
           type: string
+          description: Código da unidade, único dentro da empresa.
         name:
           type: string
+          description: Nome da unidade para identificação pelo funcionário.
         isActive:
           type: boolean
+          description: Indica se a unidade ou o vínculo de fonte aceita novas coletas.
         expectedSourceIds:
           type: array
           items:
             type: string
+          description: Fontes esperadas na unidade quando o snapshot foi criado.
         missingSourceIds:
           type: array
           items:
             type: string
+          description: Fontes esperadas que ainda não possuem coleta válida no snapshot.
         complete:
           type: boolean
+          description: Indica se todas as fontes esperadas possuem coleta válida. Zero explícito conta como coleta.
         scope1KgCo2e:
           $ref: '#/components/schemas/QuantityString'
+          description: Total exato das fontes de Escopo 1 incluídas no recorte.
         scope2KgCo2e:
           $ref: '#/components/schemas/QuantityString'
+          description: Total exato das fontes de Escopo 2 incluídas no recorte.
         totalKgCo2e:
           $ref: '#/components/schemas/QuantityString'
+          description: Total exato em kgCO2e, calculado antes do arredondamento da apresentação.
+      description: Resultado da unidade no snapshot, incluindo fontes esperadas e coleta pendente.
     Calculation:
       type: object
       additionalProperties: false
@@ -1751,34 +1890,45 @@ components:
           type: string
         period:
           $ref: '#/components/schemas/Period'
+          description: Mês de referência no formato AAAA-MM.
         methodologyVersion:
           type: string
+          description: Identificador da metodologia utilizada.
         roundingPolicy:
           type: string
           enum:
           - ROUND_HALF_EVEN
+          description: Regra de arredondamento da apresentação, identificada para consulta histórica.
         displayDecimalPlaces:
           type: integer
           const: 3
+          description: Quantidade de casas decimais da apresentação dos resultados.
         createdByUid:
           type: string
+          description: UID de quem solicitou o cálculo preservado.
         createdAt:
           type: string
           format: date-time
+          description: Data e hora de criação deste registro.
         lines:
           type: array
           items:
             $ref: '#/components/schemas/CalculationLine'
+          description: Parcelas com os consumos, conversões e fatores preservados no cálculo.
         facilities:
           type: array
           items:
             $ref: '#/components/schemas/FacilityResult'
+          description: Resultados e configuração de fontes esperadas por unidade no snapshot.
         scope1KgCo2e:
           $ref: '#/components/schemas/QuantityString'
+          description: Total exato das fontes de Escopo 1 incluídas no recorte.
         scope2KgCo2e:
           $ref: '#/components/schemas/QuantityString'
+          description: Total exato das fontes de Escopo 2 incluídas no recorte.
         totalKgCo2e:
           $ref: '#/components/schemas/QuantityString'
+          description: Total exato em kgCO2e, calculado antes do arredondamento da apresentação.
       examples:
       - &id002
         id: calc-A
@@ -1825,6 +1975,7 @@ components:
         scope1KgCo2e: '0'
         scope2KgCo2e: '50'
         totalKgCo2e: '50'
+      description: Snapshot imutável dos dados, configurações e resultados utilizados em um cálculo da empresa.
     Recalculation:
       type: object
       additionalProperties: false
@@ -1837,18 +1988,23 @@ components:
           $ref: '#/components/schemas/Calculation'
         differenceKgCo2e:
           $ref: '#/components/schemas/DecimalString'
+          description: Diferença entre o cálculo reproduzido e o original, que deve ser zero.
         matchesOriginal:
           type: boolean
+          description: Indica se a reprodução corresponde ao resultado original.
       examples:
       - calculation: *id002
         differenceKgCo2e: '0'
         matchesOriginal: true
+      description: Reprodução de um snapshot com comparação numérica com o resultado original.
     ComparisonStatus:
       type: string
       enum:
       - ok
       - insufficient_sample
       - zero_median
+      description: Condição que informa se a comparação por mediana está disponível ou impedida por poucas unidades
+        ou mediana zero.
     FacilitySummary:
       type: object
       additionalProperties: false
@@ -1865,14 +2021,18 @@ components:
           - type: integer
             minimum: 1
           - type: 'null'
+          description: Posição da unidade na ordenação de emissões decrescentes, com desempate por código.
         deviationPercentage:
           anyOf:
           - $ref: '#/components/schemas/DecimalString'
           - type: 'null'
+          description: Desvio percentual em relação à mediana, calculado antes do arredondamento visual.
         isOutlier:
           anyOf:
           - type: boolean
           - type: 'null'
+          description: Indica alerta quando o desvio absoluto supera 50%, observadas as condições da comparação.
+      description: Resultado da unidade acompanhado de posição e desvio, conforme a elegibilidade para comparação.
     NetworkSummary:
       type: object
       additionalProperties: false
@@ -1893,29 +2053,40 @@ components:
       properties:
         calculationId:
           type: string
+          description: Identificador do snapshot preservado que fundamenta a consulta ou exportação.
         period:
           $ref: '#/components/schemas/Period'
+          description: Mês de referência no formato AAAA-MM.
         scope1KgCo2e:
           $ref: '#/components/schemas/QuantityString'
+          description: Total exato das fontes de Escopo 1 incluídas no recorte.
         scope2KgCo2e:
           $ref: '#/components/schemas/QuantityString'
+          description: Total exato das fontes de Escopo 2 incluídas no recorte.
         totalKgCo2e:
           $ref: '#/components/schemas/QuantityString'
+          description: Total exato em kgCO2e, calculado antes do arredondamento da apresentação.
         displayTotalKgCo2e:
           $ref: '#/components/schemas/QuantityString'
+          description: Total do snapshot apresentado com a regra de arredondamento.
         displaySumFacilitiesKgCo2e:
           $ref: '#/components/schemas/QuantityString'
+          description: Soma das parcelas de unidades já apresentadas com arredondamento.
         displayRoundingDifferenceKgCo2e:
           $ref: '#/components/schemas/DecimalString'
+          description: Diferença de apresentação entre o total exibido e a soma das parcelas exibidas.
         eligibleFacilityCount:
           type: integer
           minimum: 0
+          description: Quantidade de unidades ativas, com fontes esperadas e coleta completa, elegíveis para a comparação.
         medianKgCo2e:
           anyOf:
           - $ref: '#/components/schemas/QuantityString'
           - type: 'null'
+          description: Mediana dos totais das unidades elegíveis para a comparação.
         comparisonStatus:
           $ref: '#/components/schemas/ComparisonStatus'
+          description: Condição de disponibilidade da comparação por mediana.
         items:
           type: array
           items:
@@ -1924,6 +2095,7 @@ components:
           anyOf:
           - type: string
           - type: 'null'
+          description: Cursor para continuar a consulta. Nulo indica fim da listagem.
       examples:
       - calculationId: calc-A
         period: 2026-10
@@ -1942,6 +2114,7 @@ components:
           deviationPercentage: null
           isOutlier: null
         nextCursor: null
+      description: Resumo do snapshot com totais, comparação, pendências e informações de arredondamento da apresentação.
     Outlier:
       type: object
       additionalProperties: false
@@ -1952,10 +2125,14 @@ components:
       properties:
         facilityId:
           type: string
+          description: Identificador da unidade à qual este dado pertence.
         emissionKgCo2e:
           $ref: '#/components/schemas/QuantityString'
+          description: Emissão em kgCO2e calculada com os dados preservados.
         deviationPercentage:
           $ref: '#/components/schemas/DecimalString'
+          description: Desvio percentual em relação à mediana, calculado antes do arredondamento visual.
+      description: Unidade cujo desvio absoluto em relação à mediana supera 50%, conforme as condições de elegibilidade.
     OutlierAnalysis:
       type: object
       additionalProperties: false
@@ -1970,15 +2147,18 @@ components:
       properties:
         calculationId:
           type: string
+          description: Identificador do snapshot preservado que fundamenta a consulta ou exportação.
         status:
           $ref: '#/components/schemas/ComparisonStatus'
         eligibleFacilityCount:
           type: integer
           minimum: 0
+          description: Quantidade de unidades ativas, com fontes esperadas e coleta completa, elegíveis para a comparação.
         medianKgCo2e:
           anyOf:
           - $ref: '#/components/schemas/QuantityString'
           - type: 'null'
+          description: Mediana dos totais das unidades elegíveis para a comparação.
         thresholdPercentage:
           type: string
           const: '50'
@@ -1990,6 +2170,7 @@ components:
           anyOf:
           - type: string
           - type: 'null'
+          description: Cursor para continuar a consulta. Nulo indica fim da listagem.
       examples:
       - calculationId: calc-demo
         status: ok
@@ -2001,6 +2182,7 @@ components:
           emissionKgCo2e: '200'
           deviationPercentage: '100'
         nextCursor: null
+      description: Condição da comparação e unidades com alerta operacional no snapshot selecionado.
     ReportRequest:
       type: object
       additionalProperties: false
@@ -2010,14 +2192,17 @@ components:
       properties:
         calculationId:
           type: string
+          description: Identificador do snapshot preservado que fundamenta a consulta ou exportação.
         format:
           type: string
           enum:
           - pdf
           - csv
+          description: 'Formato do arquivo gerado de forma síncrona: PDF ou CSV.'
       examples:
       - calculationId: calc-A
         format: pdf
+      description: Cálculo salvo e formato do arquivo a gerar. PDF e CSV usam os mesmos dados preservados.
     ErrorProblem:
       type: object
       additionalProperties: false
@@ -2035,6 +2220,8 @@ components:
           type: string
         code:
           type: string
+          description: Código da unidade, único dentro da empresa.
+      description: Informações que permitem ao cliente identificar o erro HTTP e apresentar seu motivo.
     Health:
       type: object
       additionalProperties: false
@@ -2047,6 +2234,7 @@ components:
           - ok
       examples:
       - status: ok
+      description: Resposta da sonda quando o serviço está disponível segundo a verificação solicitada.
     FacilityPage:
       type: object
       additionalProperties: false
@@ -2062,6 +2250,8 @@ components:
           anyOf:
           - type: string
           - type: 'null'
+          description: Cursor para continuar a consulta. Nulo indica fim da listagem.
+      description: Página da consulta correspondente, com itens e cursor para continuar a listagem.
     ActivityRecordPage:
       type: object
       additionalProperties: false
@@ -2077,6 +2267,8 @@ components:
           anyOf:
           - type: string
           - type: 'null'
+          description: Cursor para continuar a consulta. Nulo indica fim da listagem.
+      description: Página da consulta correspondente, com itens e cursor para continuar a listagem.
     ActivityRevisionPage:
       type: object
       additionalProperties: false
@@ -2092,6 +2284,8 @@ components:
           anyOf:
           - type: string
           - type: 'null'
+          description: Cursor para continuar a consulta. Nulo indica fim da listagem.
+      description: Página da consulta correspondente, com itens e cursor para continuar a listagem.
     FactorVersionPage:
       type: object
       additionalProperties: false
@@ -2107,6 +2301,8 @@ components:
           anyOf:
           - type: string
           - type: 'null'
+          description: Cursor para continuar a consulta. Nulo indica fim da listagem.
+      description: Página da consulta correspondente, com itens e cursor para continuar a listagem.
     CalculationPage:
       type: object
       additionalProperties: false
@@ -2122,12 +2318,14 @@ components:
           anyOf:
           - type: string
           - type: 'null'
+          description: Cursor para continuar a consulta. Nulo indica fim da listagem.
+      description: Página da consulta correspondente, com itens e cursor para continuar a listagem.
     EmissionSourceList:
       type: array
       maxItems: 4
       items:
         $ref: '#/components/schemas/EmissionSource'
-      description: Catálogo vinculado limitado aos quatro tipos; incluir inativas para consulta.
+      description: Fontes vinculadas à unidade, incluindo as inativas para consulta histórica.
     SourceCatalog:
       type: array
       minItems: 4
@@ -2156,6 +2354,7 @@ components:
           baseUnit: kg
           acceptedUnits:
           - kg
+      description: Catálogo fixo dos quatro tipos de fonte permitidos.
   responses:
     Error401:
       description: Token ausente, inválido ou expirado

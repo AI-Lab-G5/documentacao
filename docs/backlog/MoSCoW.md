@@ -1,170 +1,196 @@
 # Backlog MoSCoW: CarbonTrace
 
-Revisão de escopo em 23/10/2026; planejamento sincronizado em 25/10/2026 · [Visão](../visao-de-produto.md) · [ADR-008](../adr/ADR-008-recorte-crud.md).
-Critérios são planejados, não resultados. Perfil único funcionario, acesso às unidades do próprio tenant. Must compreende J1-J5 até 05/12; as 10 issues ativas do CP2 cobrem J1-J3. O recorte de 25/10 segue o Guia para os POs: cada critério entregue tem teste, sem contagem arbitrária de casos. J4/J5 e detalhes avançados de correção/cancelamento pertencem às fases posteriores.
+Este backlog descreve o que o CarbonTrace deve permitir ao funcionário responsável pelos consumos das lojas. Cada história apresenta um objetivo e critérios verificáveis. São requisitos do produto, e o [acompanhamento da aplicação](rastreabilidade.md) mostra quais partes foram encontradas no código.
 
-Consultar o [índice planejado de rastreabilidade](rastreabilidade.md) e a [revisão datada da S3](revisao-2026-10-25-s3.md). QA produzirá a matriz executada em /docs/rastreabilidade.md de CarbonTrace; este backlog não declara testes executados.
+MoSCoW organiza as prioridades: **Must** é obrigatório para o MVP, **Should** é uma melhoria importante após os obrigatórios, **Could** pode entrar se houver capacidade e **Won't neste MVP** fica fora desta versão. O MVP completo inclui as cinco jornadas: organizar unidades, registrar consumos, calcular emissões, acompanhar a rede e exportar resultados.
+
+O funcionário usa uma conta individual e pode operar todas as unidades da própria empresa. Neste documento, **unidade** significa loja, filial ou franquia. **Unidade de medida** significa kWh, MWh, litro ou quilograma. **Competência** é o mês de referência do consumo. **Snapshot** é o registro preservado dos dados e resultados de um cálculo.
+
+As prioridades seguem o [ADR-008](../adr/ADR-008-recorte-crud.md). O planejamento de entregas de 25/10/2026 permanece abaixo como histórico e não determina o estado de implementação das histórias. A [revisão da S4](revisao-2026-11-01-s4.md) registra a continuidade das prioridades. O [acompanhamento do PO](aceite-cp2-po.md) apresenta a conferência da issue #15 e as pendências de aceite.
 
 ## Recorte de aceite do CP2 — 01/11/2026
 
-Referência: [CarbonTrace #5, CA-01 a CA-03](https://github.com/AI-Lab-G5/CarbonTrace/issues/5). O prefixo Must se refere ao produto completo; CT-M01 a CT-M05 continuam Must. A tabela delimita os critérios numerados abaixo que precisam funcionar localmente no CP2.
+**Recorte de planejamento histórico.** A revisão de 25/10 definiu uma primeira entrega local de cadastro, coleta e cálculo versionado. A tabela explica o comportamento esperado naquele recorte. As funcionalidades das colunas seguintes continuaram obrigatórias no MVP, conforme cada história. Ela não é uma lista de funcionalidades já entregues.
 
-| História Must | Critérios aplicáveis ao CP2 | Continuidade posterior no MVP | Issues de CarbonTrace |
+Referências: [issue de refinamento #5](https://github.com/AI-Lab-G5/CarbonTrace/issues/5) e [registro de planejamento da S3](revisao-2026-10-25-s3.md).
+
+| História | Comportamento previsto para o CP2 | Continuidade no MVP | Issues relacionadas |
 | --- | --- | --- | --- |
-| CT-M01 — J1 | 1 no cadastro/consulta e duplicidade; 2 no vínculo ao catálogo aprovado; 3 em listas/estados; 4 preserva a regra de não coletar em unidade/fonte inativa quando esse estado existir | Edição e desativação avançadas | [#9](https://github.com/AI-Lab-G5/CarbonTrace/issues/9), [#11](https://github.com/AI-Lab-G5/CarbonTrace/issues/11) |
-| CT-M02 — login e isolamento | 1 a 4: conta individual funcionario, token/empresa/papel, acesso às unidades do próprio tenant e deny-all direto | Sem ampliar para quatro perfis ou gestão de usuários | [#11](https://github.com/AI-Lab-G5/CarbonTrace/issues/11), [#13](https://github.com/AI-Lab-G5/CarbonTrace/issues/13), [#24](https://github.com/AI-Lab-G5/CarbonTrace/issues/24) |
-| CT-M03 — J2 | 1; 2 na entrada original/autoria e prevenção de duplicatas; 4 na validação | Reserva de chave após cancelamento; 3, janela de 24h; meta de usabilidade de 4 | [#7](https://github.com/AI-Lab-G5/CarbonTrace/issues/7), [#9](https://github.com/AI-Lab-G5/CarbonTrace/issues/9), [#11](https://github.com/AI-Lab-G5/CarbonTrace/issues/11) |
-| CT-M04 — J3 | 1 a 4 no preparo, seleção e consulta de fatores versionados, com preliminaridade identificada | Identificação em relatório quando J5 for entregue; sem publicação de fatores pela aplicação | [#21](https://github.com/AI-Lab-G5/CarbonTrace/issues/21), [#19](https://github.com/AI-Lab-G5/CarbonTrace/issues/19) |
-| CT-M05 — J3 | 1; 3 após disponibilizar B, usando entradas/fator originais; 4 a 6 | 2, snapshot completo da rede; cenário de 3 após correção/cancelamento | [#21](https://github.com/AI-Lab-G5/CarbonTrace/issues/21), [#19](https://github.com/AI-Lab-G5/CarbonTrace/issues/19) |
+| [CT-M01: unidades e fontes](#ct-m01-unidades-e-fontes-j1) | Cadastrar e consultar lojas, rejeitar código repetido na empresa e vincular as fontes do catálogo. Mostrar carregamento, lista vazia, erro e sucesso. Impedir coleta em loja ou fonte inativa quando a desativação estiver disponível. | Completar edição e desativação de lojas e fontes, preservando os consumos existentes. | [#9](https://github.com/AI-Lab-G5/CarbonTrace/issues/9), [#11](https://github.com/AI-Lab-G5/CarbonTrace/issues/11) |
+| [CT-M02: acesso à própria empresa](#ct-m02-login-e-isolamento) | Identificar cada funcionário, validar o token e o vínculo com a empresa, permitir suas lojas e negar acesso a outra empresa. Bloquear o acesso direto ao Firestore. | Manter o mesmo perfil e isolamento. Não acrescentar gestão de usuários ou quatro perfis. | [#11](https://github.com/AI-Lab-G5/CarbonTrace/issues/11), [#13](https://github.com/AI-Lab-G5/CarbonTrace/issues/13), [#24](https://github.com/AI-Lab-G5/CarbonTrace/issues/24) |
+| [CT-M03: consumo mensal validado](#ct-m03-coleta-validada-j2) | Validar mês, quantidade e medida. Guardar o consumo original com autoria e data, prevenir lançamentos duplicados e testar entradas válidas e inválidas. | Completar a reserva de chave após cancelamento e os reenvios com chave de idempotência de 24 horas. Avaliar a meta de usabilidade. | [#7](https://github.com/AI-Lab-G5/CarbonTrace/issues/7), [#9](https://github.com/AI-Lab-G5/CarbonTrace/issues/9), [#11](https://github.com/AI-Lab-G5/CarbonTrace/issues/11) |
+| [CT-M04: fatores versionados](#ct-m04-fatores-imutáveis-j3) | Preparar versões de fatores com vigência, selecionar a versão compatível com o mês e permitir sua consulta. Identificar fatores sintéticos ou preliminares. | Apresentar essas referências também nos relatórios quando a exportação estiver disponível. A preparação continua fora da aplicação. | [#21](https://github.com/AI-Lab-G5/CarbonTrace/issues/21), [#19](https://github.com/AI-Lab-G5/CarbonTrace/issues/19) |
+| [CT-M05: cálculo reproduzível](#ct-m05-cálculo-e-reprodução-j3) | Converter MWh para kWh e calcular com precisão decimal. Guardar consumo original, conversão, autoria, data, resultado e valor e versão do fator. Reproduzir o resultado com esses dados mesmo após disponibilizar outro fator. | Completar o snapshot da rede e a reprodução de cálculos anteriores a correções e cancelamentos. | [#21](https://github.com/AI-Lab-G5/CarbonTrace/issues/21), [#19](https://github.com/AI-Lab-G5/CarbonTrace/issues/19) |
 
-CT-M09 integra o CP2 somente na origem básica do resultado salvo; sua meta ampliada de 5 resultados e cenários após correção/cancelamento fica para depois. CT-M07/08/10/11/12, J4/J5, deploy, revisão/cancelamento avançados e infraestrutura de auditoria não bloqueiam J1-J3. Permanecem os compromissos posteriores do MVP quando aplicáveis, sem apagar funcionalidades ou histórico existentes.
+Nesse planejamento, CT-M09 participava pela consulta da origem básica do cálculo salvo. A avaliação de pelo menos cinco resultados, inclusive anteriores a correções, permaneceu para depois. Dashboard, PDF e CSV, correção concorrente, cancelamento, snapshots completos e a janela de idempotência de 24 horas não bloqueavam o aceite mínimo das três primeiras jornadas.
 
-O aceite do recorte não encerra silenciosamente critérios restantes da história completa: registrar cada critério entregue/testado e manter os demais pendentes no backlog. As issues #5 e #15 verificam as histórias Must do CP2, distinguindo-as do restante do MVP.
+O aceite parcial de uma história deve identificar os comportamentos testados e manter os restantes pendentes. As issues de produto #5 e #15 foram destinadas a conferir essa distinção, sem encerrar silenciosamente o restante do MVP.
 
 ## Correspondência dos IDs
 
-IDs históricos não são reutilizados com outro significado. Prefixo M/S/C indica origem; a prioridade vigente está abaixo.
+Os identificadores são preservados para manter vínculos com issues e decisões anteriores. O prefixo indica a origem da história, mas a prioridade válida é a coluna abaixo. Por exemplo, CT-M06 foi originalmente Must e ficou fora deste MVP.
 
-| ID | Prioridade atual | Revisão |
+| ID | Prioridade vigente | Funcionalidade |
 | --- | --- | --- |
-| CT-M01 | Must | Código/nome/fontes fixas; sem área/vínculo obrigatório |
-| CT-M02 | Must | Perfil único e isolamento por empresa; sem restrição individual por unidade |
-| CT-M03 | Must | Coleta validada, conversões delimitadas |
-| CT-M04 | Must | Fatores imutáveis preparados pela equipe, sem publicação pela aplicação |
-| CT-M05 | Must | Cálculo/reprodução; sem hash nem escolha de GWP |
-| CT-M06 | Fora deste MVP | Aprovação, fechamento e reabertura adiados; ID reservado |
-| CT-M07 | Must | Revisão sem fechamento/aprovação |
-| CT-M08 | Must | Consolidado corrente/snapshot, sem versão de fechamento |
-| CT-M09 | Must | Detalhe rastreável, sem recibo criptográfico |
-| CT-M10 | Must | PDF/CSV do mesmo snapshot, sem jobs/manifesto |
-| CT-M11 | Must: novo | Cancelamento lógico com histórico |
-| CT-M12 | Must: novo | Ranking absoluto e alerta operacional |
-| CT-S01 | Fora deste MVP | Ponte de variação adiada |
-| CT-S02 | Fora deste MVP | Intensidade/MAD adiados; comparação básica migra para CT-M12 |
-| CT-S03 | Should | Plausibilidade histórica/qualidade automática após Must |
-| CT-S04 | Could | Importação de unidades por CSV após Must |
-| CT-C01 | Fora deste MVP | Auditor temporário adiado |
-| CT-C02 | Fora deste MVP | Vínculo/abordagem/filtros adicionais adiados |
-| CT-C03 | Fora deste MVP | Escolha AR5/AR6 adiada; metodologia fixa |
-| CT-W01-CT-W10 | Fora deste MVP | Exclusões originais mantidas |
+| CT-M01 | Must | Cadastrar, editar e desativar lojas e suas fontes de consumo. |
+| CT-M02 | Must | Login individual e acesso apenas à própria empresa. |
+| CT-M03 | Must | Registrar consumo mensal com validação e prevenção de duplicatas. |
+| CT-M04 | Must | Consultar fatores versionados preparados pela equipe. |
+| CT-M05 | Must | Calcular emissões e reproduzir resultados anteriores. |
+| CT-M06 | Fora deste MVP | Aprovação, fechamento e reabertura. ID reservado. |
+| CT-M07 | Must | Corrigir consumo criando uma revisão com histórico. |
+| CT-M08 | Must | Consolidar a rede a partir dos consumos e do snapshot selecionado. |
+| CT-M09 | Must | Consultar os dados que explicam cada resultado. |
+| CT-M10 | Must | Exportar PDF e CSV do mesmo cálculo salvo. |
+| CT-M11 | Must | Cancelar lançamento sem apagar sua origem. |
+| CT-M12 | Must | Ordenar emissões das lojas e comparar com a mediana. |
+| CT-S01 | Fora deste MVP | Ponte de variação, análise das causas de mudança entre resultados. |
+| CT-S02 | Fora deste MVP | Intensidade por área e análise por desvio absoluto mediano (MAD). A comparação básica está em CT-M12. |
+| CT-S03 | Should | Verificações automáticas de qualidade e plausibilidade histórica. |
+| CT-S04 | Could | Importar o cadastro de unidades por CSV. |
+| CT-C01 | Fora deste MVP | Acesso temporário de auditor. |
+| CT-C02 | Fora deste MVP | Vínculo própria ou franqueada, abordagem e filtros adicionais. |
+| CT-C03 | Fora deste MVP | Escolha entre referências de potencial de aquecimento global AR5 e AR6. |
+| CT-W01 a CT-W10 | Fora deste MVP | Exclusões detalhadas na seção de Should, Could e exclusões. |
 
 ## Must: critérios de aceite
 
+Os critérios numerados são preservados para rastreabilidade. As referências a histórias ou critérios devem sempre acompanhar o nome do comportamento. Os exemplos usam a rede fictícia **Rede Aurora** e fatores sintéticos, destinados somente a testes.
+
 ### CT-M01: Unidades e fontes (J1)
 
-Como funcionário, quero organizar unidades da minha empresa.
+Como funcionário, quero organizar as lojas da minha empresa e indicar as fontes de consumo de cada uma para saber o que precisa ser coletado.
 
-1. Cadastrar/editar código e nome não brancos; desativar sem apagar histórico. Código repetido no tenant: 409 e zero duplicatas; em outro tenant permitido.
-2. Vincular/desativar uma fonte por tipo: eletricidade, diesel de frota, gasolina de frota, GLP estacionário. Outros tipos rejeitados; sem área/vínculo obrigatório.
-3. Listas paginadas: padrão 20/máximo 100. UI com carregando, vazio, erro e sucesso.
-4. Desativação bloqueia nova coleta, preserva dados existentes e não subtrai consumos silenciosamente.
+1. **Cadastro e identificação da loja.** Permitir cadastrar e editar código e nome, rejeitando campos vazios ou só com espaços. Código repetido na mesma empresa retorna HTTP 409 e não cria duplicata. O mesmo código pode existir em outra empresa. Desativar a loja deve preservar seu histórico.
+2. **Fontes esperadas em cada loja.** Permitir vincular e desativar uma fonte de cada tipo: eletricidade, diesel de frota própria, gasolina de frota própria e GLP estacionário. Rejeitar outros tipos. Área e vínculo própria ou franqueada não são obrigatórios.
+3. **Consulta e estados da interface.** Listar as lojas com paginação padrão de 20 e máximo de 100 itens. Mostrar carregamento, lista vazia, erro e sucesso de forma compreensível.
+4. **Efeito da desativação.** Bloquear novas coletas em loja ou fonte desativada. Manter os consumos anteriores consultáveis, sem apagá-los ou retirá-los silenciosamente dos totais.
 
 ### CT-M02: Login e isolamento
 
-Como funcionário, quero acessar as unidades da minha empresa com conta individual.
+Como funcionário, quero usar minha conta para acessar as lojas da minha empresa, com proteção contra acesso aos dados de outras redes.
 
-1. Toda rota protegida exige token: ausente/inválido/expirado →401; sem tenant ou papel permitido →403. Somente papel funcionario; sem privilégios diferentes na empresa.
-2. Massa com duas empresas e duas contas por empresa: todas as tentativas entre empresas retornam 403/404, zero dados e zero alterações, inclusive por troca de IDs.
-3. Funcionários do mesmo tenant acessam todas as unidades dele. A restrição antiga por unidade foi retirada.
-4. Firestore direto deny-all para anônimo/autenticado; API via Admin SDK mantém autorização própria. Provisionamento pela equipe, sem gestão de usuários na interface.
+1. **Identidade e permissão.** Exigir token em toda rota protegida. Token ausente, inválido ou expirado retorna HTTP 401. Ausência de empresa ou do papel permitido retorna HTTP 403. O único papel é `funcionario`, com as mesmas permissões dentro da empresa.
+2. **Negação entre empresas.** Preparar testes com duas empresas e duas contas por empresa. Tentativas de acessar ou alterar dados da outra empresa, inclusive trocando IDs, devem retornar HTTP 403 ou 404, sem revelar dados nem efetuar alterações. O contrato especifica HTTP 404 para recurso de outra empresa, evitando revelar sua existência.
+3. **Acesso às lojas da própria rede.** Permitir que os funcionários de uma empresa acessem todas as unidades dela. Não há restrição individual por loja.
+4. **Acesso ao banco e preparação das contas.** Negar acesso direto ao Firestore a clientes anônimos e autenticados. A API usa Admin SDK, que ignora essas regras e, por isso, deve realizar sua própria autorização. A equipe prepara as contas, sem tela de gestão de usuários.
 
 ### CT-M03: Coleta validada (J2)
 
-Como funcionário, quero preencher fonte, competência, quantidade e unidade.
+Como funcionário, quero informar o consumo de uma fonte em uma loja e um mês para obter um registro válido e identificável.
 
-1. Competência YYYY-MM com mês de 01 a 12: 2026-10 é válido; 2026-00, 2026-13 e 2026-1 são inválidos. Fonte ativa, quantidade decimal finita ≥0 e até o teto documentado por fonte/unidade no contrato mínimo; eletricidade kWh/MWh, diesel/gasolina L, GLP kg. Zero explícito é aceito; negativo, ausência, não finito, unidade incompatível ou competência inválida →422 e zero gravação. Ausência não vira zero.
-2. Guardar empresa, unidade, fonte, competência, quantidade/unidade originais, UID, instante e revisão 1. Um lançamento lógico por unidade/fonte/competência; nova entrada duplicada →409, inclusive após cancelamento.
-3. Mesma Idempotency-Key/payload retorna o recurso anterior, sem nova revisão/evento. Chave reutilizada com outro payload →409, janela 24h. Sem hash criptográfico obrigatório.
-4. QA elabora e executa as partições e fronteiras de zero, negativo, teto concreto, unidade e mês, verificando rejeição dos inválidos sem gravação; PO confere os exemplos de negócio e a cobertura por critério. Não presumir detectar quantidade errada com unidade válida. Meta de usabilidade posterior: cada um de 3 participantes registra 4 fontes em ≤5 minutos.
+1. **Validação antes de gravar.** Exigir competência no formato `AAAA-MM`, com mês entre 01 e 12. `2026-10` é válido, enquanto `2026-00`, `2026-13` e `2026-1` são inválidos. A fonte deve estar ativa. A quantidade deve ser decimal finita, maior ou igual a zero e até o teto documentado para a fonte e a medida. Eletricidade aceita kWh ou MWh, diesel e gasolina aceitam L e GLP aceita kg. Ausência, negativo, valor não finito, medida incompatível ou mês inválido retornam HTTP 422 sem gravação. Zero explícito é aceito e não se confunde com informação ausente.
+2. **Identificação e prevenção de duplicatas.** Guardar empresa, loja, fonte, mês, quantidade e medida originais, identificador do autor (UID), instante e revisão 1. Deve existir um lançamento lógico por loja, fonte e mês. Uma nova entrada para essa combinação retorna HTTP 409, inclusive após cancelamento.
+3. **Reenvio da mesma operação.** Durante 24 horas, a mesma `Idempotency-Key` com os mesmos dados retorna o recurso anterior, sem nova revisão ou evento. Reutilizar a chave com outros dados retorna HTTP 409. Não é obrigatório usar hash criptográfico.
+4. **Testes e facilidade de coleta.** QA prepara e executa testes de zero, negativo, teto, medida e mês, verificando que entradas inválidas não são gravadas. O PO confere os exemplos e a cobertura por critério. Uma quantidade digitada errada, mas válida, não precisa ser detectada automaticamente. A avaliação posterior de usabilidade exige que cada um de três participantes registre quatro fontes em até cinco minutos.
 
-O teto numérico e sua justificativa por fonte/unidade ainda dependem de confirmação de TL/Backend em [#7, CA-02](https://github.com/AI-Lab-G5/CarbonTrace/issues/7) e [#11, CA-03](https://github.com/AI-Lab-G5/CarbonTrace/issues/11). Conferir também as regras acima com os responsáveis antes da BVA de [#24](https://github.com/AI-Lab-G5/CarbonTrace/issues/24). Não adotar limite ambiental presumido nem faixa de datas adicional sem decisão registrada.
+O valor e a justificativa dos tetos dependem de confirmação de TL e Backend, conforme [#7](https://github.com/AI-Lab-G5/CarbonTrace/issues/7) e [#11](https://github.com/AI-Lab-G5/CarbonTrace/issues/11), antes dos testes de fronteira de [#24](https://github.com/AI-Lab-G5/CarbonTrace/issues/24). O código contém tetos e restrições de datas que estão descritos na rastreabilidade. Sua presença não substitui a confirmação da regra de produto. Não presumir limite ambiental ou faixa adicional de datas.
 
 ### CT-M04: Fatores imutáveis (J3)
 
-Como funcionário, quero saber o fator utilizado sem administrá-lo na aplicação.
+Como funcionário, quero saber qual fator transforma o consumo em emissão e qual versão foi utilizada, sem precisar administrar o catálogo.
 
-1. Equipe prepara A/B com ID, vigência YYYY-MM, fonte, valor decimal/unidade, escopo, referência e status preliminary/verified. Metodologia fixa identifica as premissas ambientais.
-2. Aplicação apenas consulta fatores; sem publicação/edição/exclusão de versão. Corrigir fator cria outra versão. B não altera cálculo salvo com A.
-3. Novo cálculo escolhe versão compatível mais recente vigente na competência; sem compatibilidade →422 e nenhum resultado válido. Procedimento de carga rejeita conjunto sem campos obrigatórios.
-4. Identificar dados sintéticos/preliminares na consulta e, quando J5 for entregue, no relatório. Referência e condições de uso devem ser conferidas antes de alegar validação.
+1. **Preparação dos fatores.** A equipe prepara versões, chamadas A e B nos testes. Cada fator registra ID, vigência em `AAAA-MM`, fonte, valor decimal, unidade, escopo, referência e status `preliminary` ou `verified`. A metodologia fixa explica as premissas ambientais.
+2. **Preservação das versões.** A aplicação apenas consulta fatores. Não publica, edita ou exclui versões. Corrigir um fator exige outra versão. Disponibilizar B não modifica um cálculo salvo com A.
+3. **Seleção para o mês informado.** Um novo cálculo escolhe a versão compatível mais recente cuja vigência atenda à competência. Sem fator compatível, retornar HTTP 422 e não gerar resultado válido. A carga do catálogo deve rejeitar conjuntos sem campos obrigatórios.
+4. **Identificação dos limites.** Exibir quando o fator for sintético ou preliminar, também nos relatórios quando a exportação estiver disponível. Conferir referência e condições de uso antes de apresentá-lo como verificado.
 
 ### CT-M05: Cálculo e reprodução (J3)
 
-Como funcionário, quero calcular e conferir um resultado anterior.
+Como funcionário, quero transformar os consumos em emissões e repetir um cálculo anterior com os dados que produziram aquele resultado.
 
-1. Fator sintético 0,5 kgCO2e/kWh: 1 MWh e 1.000 kWh retornam exatamente 500 kgCO2e. Outras fontes usam suas unidades fixas; incompatíveis rejeitados.
-2. Salvar snapshot imutável com entradas/revisões, configuração de fontes esperadas, conversões, fatores/versões, metodologia, UID, datas e resultados.
-3. Recalcular o mesmo resultado após B ou correção produz diferença zero com entradas/fatores originais, sem quantidade fixa de repetições. Referências explícitas bastam, sem hash.
-4. Decimal no domínio, strings em JSON/banco, soma exata e apresentação em 3 casas ROUND_HALF_EVEN. Não arredondar intermediários.
-5. Estimativa reduzida não equivale a inventário completo homologado. Casos sintéticos comprovam comportamento; referências ambientais oficiais exigem conferência específica.
-6. No CP2, salvar e consultar a entrada original, quantidade/unidade, conversão aplicada, autoria/data, resultado e valor/versão do fator usado. Disponibilizar B não altera esses dados do cálculo com A. Esse registro mínimo não exige o snapshot completo da rede do critério 2.
+1. **Conversão e resultado esperado.** Com fator sintético de 0,5 kgCO2e/kWh, calcular separadamente 1 MWh e 1.000 kWh deve produzir exatamente 500 kgCO2e em ambos os casos. As outras fontes usam suas medidas fixas. Rejeitar medidas incompatíveis.
+2. **Registro preservado do cálculo.** Salvar um snapshot imutável com consumos e revisões, fontes esperadas, conversões, fatores e versões, metodologia fixa, UID, datas e resultados.
+3. **Reprodução histórica.** Recalcular um resultado salvo depois de disponibilizar outro fator ou corrigir um consumo deve produzir diferença zero, usando as entradas e os fatores originais. Referências explícitas são suficientes. Não há quantidade fixa de repetições nem hash obrigatório.
+4. **Precisão e apresentação.** Usar `Decimal` no domínio e texto decimal no JSON e no banco. Somar valores exatos sem arredondamento intermediário. Exibir três casas decimais com `ROUND_HALF_EVEN`.
+5. **Significado do resultado.** Explicar que a estimativa cobre apenas as fontes previstas e não equivale a inventário completo homologado. Casos sintéticos demonstram comportamento técnico. Referências ambientais reais exigem conferência específica.
+6. **Registro mínimo do recorte histórico do CP2.** Salvar e permitir consultar consumo original, quantidade, medida, conversão, autoria, data, resultado e valor e versão do fator utilizado. Disponibilizar B não altera o cálculo feito com A. Esse recorte inicial não exige o snapshot completo da rede descrito acima.
 
 ### CT-M07: Correção retroativa (J2/J3)
 
-Como funcionário, quero corrigir preservando a origem.
+Como funcionário, quero corrigir um consumo incorreto sem perder o valor anterior nem a explicação da mudança.
 
-1. Corrigir 100→120 exige motivo não branco e cria revisão 2 ligada à 1 com autor/data; revisão 1 continua consultável com 100.
-2. Corrigir quantidade/unidade compatível, sem trocar unidade/fonte/competência identificadoras. Identificação errada exige cancelar e cadastrar em outra chave.
-3. Revisão-base desatualizada →409; reenvio idempotente não cria revisão extra. Novo cálculo usa corrente; anterior continua usando a entrada original.
-4. Sem aprovação, período fechado ou reabertura. Fator unitário sintético mantém resultados 100 e 120 consultáveis, sem duplicar totais.
+1. **Nova revisão com motivo.** Corrigir 100 para 120 exige motivo que não seja vazio ou só espaços. Criar revisão 2 ligada à revisão 1, com autor e data. A revisão 1 continua consultável com o valor 100.
+2. **Identificação preservada.** Permitir alterar quantidade e medida compatível. Não trocar a loja, a fonte ou o mês do lançamento. Uma identificação errada exige cancelar e cadastrar na combinação correta.
+3. **Concorrência e reenvio.** Uma revisão-base desatualizada retorna HTTP 409. Reenviar uma correção já concluída não cria outra revisão. Um novo cálculo utiliza o consumo vigente, enquanto o cálculo antigo conserva a entrada original.
+4. **Totais sem duplicação.** A correção dispensa aprovação, fechamento e reabertura. Com fator sintético igual a 1, os resultados 100 e 120 continuam consultáveis nas respectivas versões, mas o total atual considera apenas a revisão válida mais recente.
 
 ### CT-M08: Consolidação (J4)
 
-Como funcionário, quero acompanhar a rede por mês, unidade e escopo.
+Como funcionário, quero consultar os resultados da rede por mês, unidade e escopo, identificando também o que falta coletar.
 
-1. Somar uma única revisão corrente válida/não cancelada por lançamento. Dados parciais são rotulados; pendências identificam unidade/fonte, sem converter ausência em zero.
-2. Snapshot selecionado usa apenas seu conjunto salvo; nova execução não altera anteriores.
-3. Nos cenários com semente registrada definidos para frações, revisões e cancelamentos, soma exata das unidades = total. Mostrar diferença de arredondamento quando houver.
-4. Linhas paginadas 20/100; total e mediana usam todo o snapshot autorizado, não só a página. Queries filtradas/limitadas; sem listener amplo sem justificativa.
+1. **Composição dos totais.** Considerar uma única revisão vigente, válida e não cancelada por lançamento. Identificar resultados parciais e indicar loja e fonte pendentes. Ausência de consumo não deve ser convertida em zero.
+2. **Consulta de uma versão salva.** Quando um snapshot for selecionado, utilizar apenas seus dados preservados. Um novo cálculo não altera snapshots anteriores.
+3. **Consistência numérica.** Nos cenários determinísticos de frações, revisões e cancelamentos, registrar a semente dos dados e verificar que a soma exata das unidades é igual ao total. Explicar eventual diferença entre a soma das parcelas exibidas e o total exibido.
+4. **Consulta completa e paginação.** Exibir linhas com padrão de 20 e máximo de 100 itens por página. Total e mediana devem considerar todo o snapshot autorizado, não apenas a página. Usar consultas filtradas e limitadas. Um listener que acompanhe muitos dados exige justificativa.
 
 ### CT-M09: Origem do resultado (J3/J5)
 
-Como funcionário, quero explicar de onde veio o número.
+Como funcionário, quero abrir um resultado e entender de qual consumo e regra de cálculo ele veio.
 
-1. Exibir snapshot, revisão original, valor/unidade, conversão, fórmula, fator/versão/referência/status, metodologia, resultado, UID e datas.
-2. Consultar origem de pelo menos 5 resultados sintéticos conhecidos, inclusive anteriores a correção/cancelamento.
-3. Sem SHA-256, assinatura, manifesto ou infraestrutura separada de auditoria. Revisões/snapshots ligados formam a trilha mínima.
+1. **Informações para conferir a conta.** Exibir snapshot, revisão original do consumo, valor, medida, conversão, fórmula, fator, versão, referência, status, metodologia, resultado, UID e datas.
+2. **Consulta de exemplos conhecidos.** Permitir conferir a origem de pelo menos cinco resultados sintéticos, incluindo cálculos anteriores a correções e cancelamentos.
+3. **Trilha de referências.** Ligar revisões e snapshots para explicar a origem. Não exigir SHA-256, assinatura, manifesto ou infraestrutura separada de auditoria.
 
 ### CT-M10: PDF/CSV (J5)
 
-Como funcionário, quero baixar o mesmo recorte em dois formatos.
+Como funcionário, quero compartilhar um cálculo salvo em PDF e CSV, mantendo os mesmos dados nos dois formatos.
 
-1. Ambos recebem calculationId salvo; identificam empresa, competência, snapshot, unidade/fonte, entradas/revisões, conversões, fatores, metodologia, UID e datas.
-2. Após correção/cancelamento/B, reexportação do snapshot A preserva dados; data de geração do arquivo pode mudar.
-3. Síncrono, sem fechamento, aprovação, jobs ou Storage obrigatório. Indicar pendências e preliminaridade; PDF não certifica. Vazio: CSV com cabeçalho e PDF explicativo.
-4. Must até 05/12/2026; implementação não faz parte das 10 issues ativas do CP2. Planejamento posterior deve ser explicitado.
+1. **Mesmo cálculo nos dois formatos.** Receber um `calculationId` salvo e identificar empresa, competência, snapshot, loja, fonte, consumos e revisões, conversões, fatores, metodologia, UID e datas.
+2. **Reexportação histórica.** Após corrigir ou cancelar um consumo ou disponibilizar outro fator, exportar novamente o snapshot A deve preservar seus dados. A data de geração do arquivo pode mudar.
+3. **Geração e limites.** Gerar o arquivo de forma síncrona, sem aprovação, fechamento, jobs ou Cloud Storage obrigatório. Indicar pendências e fatores preliminares. O PDF não certifica os dados. Sem registros, produzir CSV com cabeçalho e PDF explicativo.
+4. **Compromisso de entrega.** A exportação continua Must até 05/12/2026. No planejamento histórico, sua implementação ficou fora das dez issues do CP2 e deveria receber planejamento posterior explícito.
 
 ### CT-M11: Cancelamento lógico (novo, J2)
 
-Como funcionário, quero retirar lançamento errado sem apagar a origem.
+Como funcionário, quero retirar um lançamento errado dos totais atuais sem apagar sua origem.
 
-1. Interface confirma e avisa a limitação de reativação. API exige motivo/revisão-base e cria revisão cancelled, com autor/data, ligada à anterior.
-2. Corrente exclui dos totais; consultas mostram cancelamento e histórico. Snapshot anterior permanece. Reenvio idempotente não cria nova revisão.
-3. Sem DELETE físico nem reativação pela interface. A chave unidade/fonte/competência permanece reservada após cancelar.
+1. **Confirmação e registro.** Antes de cancelar, a interface pede confirmação e avisa que não haverá reativação. A API exige motivo e revisão-base e cria uma revisão `cancelled`, ligada à anterior, com autor e data.
+2. **Efeito nos resultados.** Excluir o cancelado dos novos totais. Mostrar o cancelamento e suas revisões nas consultas. Preservar snapshots anteriores. Reenvio da mesma operação não cria revisão adicional.
+3. **Reserva da identificação.** Não disponibilizar exclusão física ou reativação. A combinação de loja, fonte e mês permanece reservada após o cancelamento.
 
 ### CT-M12: Ranking e mediana (novo, J4)
 
-Como funcionário, quero comparar totais da minha empresa.
+Como funcionário, quero comparar as emissões das lojas da minha empresa para identificar valores que merecem conferência.
 
-1. Apenas unidades ativas com ≥1 fonte esperada e coleta completa no snapshot. Zero explícito vale. Ordenar kgCO2e decrescente, desempate por código, sem m².
-2. Com ≥3 completas e mediana >0, desvio=(valor−mediana)/mediana×100. Alerta só se abs(desvio)>50, calculado antes do arredondamento; ±50 não alertam.
-3. Menos de 3 ou mediana zero: nenhuma classificação e aviso. Incompletas continuam visíveis como pendências.
-4. Indicador operacional, sem alegação estatística/eficiência. Exemplo 100/100/200: mediana 100, só 200 alerta; testar limites e zeros.
+1. **Lojas elegíveis e ordenação.** Considerar apenas unidades ativas, com pelo menos uma fonte esperada e coleta completa no snapshot. Zero explícito é coleta válida. Ordenar emissões em kgCO2e de forma decrescente, com desempate pelo código da unidade. Não normalizar por área.
+2. **Regra do alerta.** Com pelo menos três unidades elegíveis e mediana maior que zero, calcular `desvio = (valor − mediana) / mediana × 100`. Alertar somente quando `abs(desvio) > 50`, usando o valor anterior ao arredondamento visual. Exatamente +50% e −50% não geram alerta.
+3. **Comparação indisponível.** Com menos de três unidades elegíveis ou mediana zero, mostrar aviso sem classificar desvios. Unidades incompletas permanecem visíveis como pendências.
+4. **Interpretação e exemplo.** O alerta é operacional, não uma medida estatística ou de eficiência. Para totais 100, 100 e 200, a mediana é 100 e somente 200 gera alerta. Testar limites de 50%, zeros e insuficiência de unidades.
 
 ## Should, Could e exclusões
 
-CT-S03 (Should): plausibilidade/qualidade automática além da validação obrigatória, somente após Must. CT-S04 (Could): importar unidades por CSV após Must e avaliação de capacidade. Não integram as 10 issues ativas.
+**CT-S03, Should:** verificar automaticamente a qualidade e a plausibilidade histórica dos consumos, além da validação obrigatória de preenchimento. Só assumir esse trabalho após os Must.
 
-Adiadas: CT-M06 fechamento/aprovação/reabertura; CT-S01 ponte; CT-S02 intensidade/MAD; CT-C01 auditor; CT-C02 abordagem/vínculo; CT-C03 escolha GWP.
+**CT-S04, Could:** importar unidades por CSV, após concluir os Must e avaliar a capacidade disponível. É importação de cadastro, diferente da exportação de resultados em CSV, que é obrigatória em CT-M10.
 
-Exclusões originais: CT-W01 Escopo 3; CT-W02 OCR; CT-W03 concessionárias; CT-W04 certificação; CT-W05 créditos; CT-W06 Escopo 2 mercado; CT-W07 ERP; CT-W08 anexos; CT-W09 app nativo; CT-W10 benchmark entre clientes. Adicionalmente: refrigerantes, gestão de usuários, publicação de fatores pela aplicação e infraestrutura criptográfica.
+As histórias adiadas são CT-M06 (aprovação e fechamento), CT-S01 (ponte de variação), CT-S02 (intensidade por área e MAD), CT-C01 (auditor temporário), CT-C02 (vínculo, abordagem e filtros adicionais) e CT-C03 (escolha de GWP).
 
-Critérios negativos: contrato/catálogo não oferecem esses recursos; fonte não suportada é rejeitada sem persistência; relatórios não afirmam inventário de fontes/escopos excluídos nem certificação; agregados nunca incluem outro tenant.
+| ID de exclusão | Fora deste MVP |
+| --- | --- |
+| CT-W01 | Emissões de Escopo 3. |
+| CT-W02 | Leitura automática de documentos por OCR. |
+| CT-W03 | Integração com concessionárias. |
+| CT-W04 | Certificação do inventário. |
+| CT-W05 | Créditos de carbono. |
+| CT-W06 | Escopo 2 pela abordagem de mercado. |
+| CT-W07 | Integração com ERP. |
+| CT-W08 | Anexos de documentos. |
+| CT-W09 | Aplicativo nativo. |
+| CT-W10 | Comparação entre clientes. |
+
+Também ficam fora refrigerantes, gestão de usuários pela aplicação, publicação de fatores pela interface ou API e infraestrutura criptográfica de auditoria.
+
+Os limites devem ser verificáveis: rejeitar fonte não suportada sem gravar, não oferecer operações excluídas no contrato e não apresentar relatórios como certificação ou cobertura de fontes ausentes. Nenhum agregado pode incluir dados de outra empresa.
 
 ## Marcos, qualidade e dependências
 
-CP2 conforme guia específico de Pegada Rede: J1-J3 locais (cadastro de unidades/fontes, coleta validada e motor com fatores versionados), telas com estados e acessibilidade, deny-all, quatro testes de autorização por rota, EP/BVA com zero/negativo/teto/unidade/mês, CI com testes reais e bloqueio de merge, matriz em /docs/rastreabilidade.md e primeiro relatório com totais/cobertura/BUG-xxx em /docs. DevOps produz prints da calculadora/faturamento e PO confere custo ≤US$5. Não contar teste pulado como aprovado. Teto concreto é definido no contrato por TL/Backend com aceite de negócio antes da BVA.
+O percurso funcional é cadastrar lojas e fontes, registrar consumos, calcular e consolidar resultados. A exportação depende dos cálculos preservados e da consulta de origem de CT-M09. Ela não depende de implementar aprovação ou fechamento. Corrigir ou cancelar pode gerar novos resultados atuais, mas não altera os anteriores.
 
-Exigências posteriores do caderno permanecem: publicação/operação e custo ≤US$12 no CP3; cobertura ≥80% domínio/≥60% global, Lighthouse ≥90, p95 leitura ≤800ms/escrita ≤1,5s, segurança, rollback e gates no CP4. Alterações dependem do tutor.
+Cada conclusão deve ligar requisito, critério de aceite, teste, resultado, versão e evidência de revisão e CI. QA prepara testes, matriz e relatório. PO refina e confere o aceite. Backend e liderança técnica confirmam limites concretos antes dos testes de fronteira. Falhas podem ser registradas em `docs/bugs/BUG-xxx.md` no repositório da aplicação e vinculadas à issue responsável.
 
-Dependências: J1→J2→J3→J4; correção/cancelamento produz novo resultado corrente. J5 depende de snapshots/origem J3/CT-M09, não de CT-M06. Cada conclusão exige aceite/teste/PR/CI/documentação reais. As milestones preservam 5 issues ativas por semana e uma por integrante (10 no total). QA monta suíte/matriz/relatório; PO refina e confere. Revisões de backlog S3 e S4 registram data, prioridade e motivo. Correção concorrente, cancelamento sem reativação, snapshots completos da rede, chave de 24h e detalhes de CT-M07 a CT-M12 não bloqueiam o aceite mínimo de J1-J3; a implementação básica preserva dados e versão/valor de fator sem apagar história existente.
+Para o CP2, o compromisso histórico incluiu as três primeiras jornadas locais, interface acessível, bloqueio direto ao Firestore e quatro casos de autorização por rota: sem token, expirado, papel incorreto e empresa incorreta. Os testes de coleta deveriam cobrir zero, negativo, teto, medida e mês, além dos tipos e formatos aplicáveis. CI deveria executar lint, build e testes e bloquear merge com falha. QA produziria `docs/rastreabilidade.md` e `docs/relatorio-testes-v1.md` na aplicação, com totais, cobertura e falhas identificadas. DevOps prepararia calculadora e faturamento, e PO conferiria custo acumulado até US$ 5.
+
+Continuam registrados para as etapas posteriores: publicação e operação com custo até US$ 12 no CP3, cobertura de pelo menos 80% do domínio e 60% global, Lighthouse de pelo menos 90, p95 de leitura até 800 ms e escrita até 1,5 s, segurança e reversão de implantação no CP4. Modificar as exigências do caderno depende do tutor.
+
+A [revisão histórica](revisao-2026-10-25-s3.md) conserva as dez issues e suas responsabilidades. Essas condições de planejamento não comprovam execução. A [rastreabilidade](rastreabilidade.md) apresenta o código consultado e as diferenças restantes.
