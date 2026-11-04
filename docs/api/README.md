@@ -2,7 +2,7 @@
 
 A API planejada recebe consumos mensais das lojas, aplica fatores de emissão e preserva os dados necessários para explicar os resultados. Este guia conecta os conceitos do produto às operações da [OpenAPI](openapi.yaml).
 
-**Este é o contrato planejado do MVP.** A aplicação inspecionada utiliza operações e formatos diferentes. O [quadro de divergências](../backlog/rastreabilidade.md#divergências-entre-as-regras-e-o-código) mostra essas diferenças. Exemplos deste guia descrevem o contrato pretendido e não garantem compatibilidade com a API em execução.
+**Este é o contrato planejado do MVP.** A aplicação inspecionada utiliza operações e formatos diferentes. O [quadro de divergências](../backlog/rastreabilidade.md#divergencias-entre-as-regras-e-o-codigo) mostra essas diferenças. Exemplos deste guia descrevem o contrato pretendido e não garantem compatibilidade com a API em execução.
 
 ## Identidade e jornadas
 
@@ -107,4 +107,4 @@ Testar zero, ausência, negativo, teto concreto, unidades, mês, reenvio e acess
 
 Validar o documento com `npx @redocly/cli lint docs/api/openapi.yaml` na raiz deste repositório. Conferir referências, exemplos e compatibilidade dos schemas. Para demonstrar a API, executar testes contra o contrato efetivamente implementado e identificado. Validar o YAML não demonstra que o backend oferece essas operações.
 
-O planejamento histórico do CP2 exigia o núcleo de cadastro, coleta e cálculo. A janela de 24 horas, revisões completas e snapshots da rede permaneciam para evolução posterior. Esse registro está no [MoSCoW](../backlog/MoSCoW.md#recorte-de-aceite-do-cp2--01112026), sem alterar o contrato completo aqui descrito.
+O planejamento histórico do CP2 exigia o núcleo de cadastro, coleta e cálculo. A janela de 24 horas, revisões completas e snapshots da rede permaneciam para evolução posterior. Esse registro está no [MoSCoW](../backlog/MoSCoW.md#recorte-de-aceite-do-cp2-01112026), sem alterar o contrato completo aqui descrito.

@@ -14,6 +14,19 @@ As cinco jornadas descrevem o percurso previsto para esse funcionário:
 
 Este repositório reúne a descrição do produto, seus requisitos e as decisões técnicas. O código está no repositório [CarbonTrace](https://github.com/AI-Lab-G5/CarbonTrace). O [acompanhamento por capacidade](docs/backlog/rastreabilidade.md) explica o que foi encontrado na aplicação e as diferenças em relação ao produto previsto.
 
+## Site da documentação
+
+A documentação utiliza MkDocs, com navegação por assunto e busca em português. Para executar localmente, com Python 3.11 ou superior:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m mkdocs serve
+```
+
+Use `python -m mkdocs build --strict` para validar e gerar o site em `site/`. O [guia de contribuição](docs/contribuir.md) explica a organização dos arquivos e a configuração inicial do GitHub Pages. O workflow de documentação valida pull requests e publica pushes para `main` após essa configuração.
+
 ## Leitura recomendada
 
 - Comece pela [visão do produto](docs/visao-de-produto.md) para entender o problema, o público e um exemplo do percurso entre coleta e relatório.

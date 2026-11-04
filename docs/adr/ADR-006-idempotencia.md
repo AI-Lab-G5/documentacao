@@ -29,7 +29,7 @@ Alternativas descartadas:
 - **Sobrescrever o registro vigente:** perde a origem e não protege duas edições concorrentes.
 - **Exigir hash como identidade:** adiciona regras de serialização desnecessárias para o controle transacional e as referências pretendidas.
 
-O [recorte histórico de entrega](../backlog/MoSCoW.md#recorte-de-aceite-do-cp2--01112026) previa prevenção básica de duplicatas antes da janela de 24 horas e do controle concorrente completo. Isso não transforma sobrescrita em histórico nem dispensa os critérios restantes do MVP.
+O [recorte histórico de entrega](../backlog/MoSCoW.md#recorte-de-aceite-do-cp2-01112026) previa prevenção básica de duplicatas antes da janela de 24 horas e do controle concorrente completo. Isso não transforma sobrescrita em histórico nem dispensa os critérios restantes do MVP.
 
 ## Consequências
 

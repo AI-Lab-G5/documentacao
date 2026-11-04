@@ -34,7 +34,7 @@ Build e inicialização concluíram. Backend, frontend e emuladores estavam em e
 | `GET http://localhost:8000/v1/unidades` sem token | HTTP 401, com mensagem de Bearer obrigatório. | Essa rota nega ausência de token. Não comprova os outros casos de autorização nem as demais rotas. |
 | Conferir catálogo e contas antes de preparação manual | Zero documentos de fatores e zero contas no projeto `demo-carbontrace`. | O Compose limpo não preparou esses insumos da demonstração. |
 
-A [captura da interface](../../../assets/cp2-po-interface-2026-11-01.png) foi feita após o cálculo e antes da recarga. A [captura da seção de disponibilidade](../../../assets/cp2-po-api-404-2026-11-01.png) registra a mensagem de erro 404 depois da recarga.
+A [captura da interface](../../assets/cp2-po-interface-2026-11-01.png) foi feita após o cálculo e antes da recarga. A [captura da seção de disponibilidade](../../assets/cp2-po-api-404-2026-11-01.png) registra a mensagem de erro 404 depois da recarga.
 
 ## Suíte existente do backend
 
@@ -78,7 +78,7 @@ Essa resposta não atende ao bloqueio direto exigido pelo guia. Não foram execu
 
 ## Resultado e continuidade
 
-O ensaio chegou à inicialização dos serviços, à calculadora local e a verificações técnicas parciais. Não concluiu as jornadas autenticadas nem o ensaio com PO e equipe. As observações OBS-01 a OBS-05 no [registro de aceite](../aceite-cp2-po.md#observações-para-triagem-do-qa) estão prontas para triagem e associação a Bug Reports do QA.
+O ensaio chegou à inicialização dos serviços, à calculadora local e a verificações técnicas parciais. Não concluiu as jornadas autenticadas nem o ensaio com PO e equipe. As observações OBS-01 a OBS-05 no [registro de aceite](../aceite-cp2-po.md#observacoes-para-triagem-do-qa) estão prontas para triagem e associação a Bug Reports do QA.
 
 O encerramento do ambiente de teste deve usar o projeto isolado, sem atingir serviços de outros trabalhos:
 

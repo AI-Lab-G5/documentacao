@@ -27,7 +27,7 @@ O problema investigado é a dificuldade de explicar e reproduzir os números de 
 
 A oportunidade é conectar o dado informado ao resultado salvo, reunindo coleta, correção, cálculo e consulta. A quinta hipótese investiga o processo do cliente. A aplicação não implementará aprovação por outro usuário neste MVP. A redução de retrabalho deverá ser medida em um piloto, pois ainda não há uma linha de base de horas ou custos.
 
-![Diagrama de Ishikawa com hipóteses sobre dificuldades de conferir os números de emissões de uma rede](../assets/Diagrama_Ishikawa.png)
+![Diagrama de Ishikawa com hipóteses sobre dificuldades de conferir os números de emissões de uma rede](assets/Diagrama_Ishikawa.png)
 
 *Figura 1. Hipóteses de causas da baixa confiança nos resultados consolidados, organizadas em método, máquina, mão de obra, materiais, medida e meio ambiente (6M). O diagrama é um diagnóstico inicial, não o resultado de entrevistas.*
 
@@ -195,7 +195,7 @@ Os marcos abaixo preservam o planejamento acadêmico. A situação da aplicaçã
 | Checkpoint 4 | 29/11 | Metas de cobertura, Lighthouse e desempenho, verificações de segurança e CI, reversão de implantação ensaiada e relatório de custos. |
 | Demo Day | 05/12 | Homologação das cinco jornadas e apresentação das evidências de reprodução, histórico e relatórios. |
 
-A revisão de 25/10 concentrou dez issues nas três primeiras jornadas, com uma issue por integrante em cada sprint. Dashboard e exportações permaneceram Must para as semanas 5 a 8. Concorrência de correções, cancelamento com reserva de chave, snapshots completos e idempotência de 24 horas ficaram para a evolução posterior ao aceite mínimo do CP2. O [recorte histórico no backlog](backlog/MoSCoW.md#recorte-de-aceite-do-cp2--01112026) explica essa divisão sem dispensar os critérios restantes do MVP. Exigências do curso continuam sujeitas ao processo com o tutor.
+A revisão de 25/10 concentrou dez issues nas três primeiras jornadas, com uma issue por integrante em cada sprint. Dashboard e exportações permaneceram Must para as semanas 5 a 8. Concorrência de correções, cancelamento com reserva de chave, snapshots completos e idempotência de 24 horas ficaram para a evolução posterior ao aceite mínimo do CP2. O [recorte histórico no backlog](backlog/MoSCoW.md#recorte-de-aceite-do-cp2-01112026) explica essa divisão sem dispensar os critérios restantes do MVP. Exigências do curso continuam sujeitas ao processo com o tutor.
 
 **Viabilidade financeira**
 

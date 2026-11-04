@@ -6,7 +6,7 @@ Este registro reúne a conferência da [issue #15](https://github.com/AI-Lab-G5/
 
 ## Base da conferência
 
-O [Guia para os POs](../../assets/checkpoint-2-guia-pos.pdf) foi fornecido pelo responsável pelo produto e preservado em sua versão de seis páginas. A página 3 descreve o checklist do PO e as entregas de Backend e Frontend. A página 4 contém as provas de QA, CI, custos e a linha de Pegada Rede. As páginas 5 e 6 delimitam o trabalho posterior e o ensaio de preparação para o tutor.
+O [Guia para os POs](../assets/checkpoint-2-guia-pos.pdf) foi fornecido pelo responsável pelo produto e preservado em sua versão de seis páginas. A página 3 descreve o checklist do PO e as entregas de Backend e Frontend. A página 4 contém as provas de QA, CI, custos e a linha de Pegada Rede. As páginas 5 e 6 delimitam o trabalho posterior e o ensaio de preparação para o tutor.
 
 O recorte é **J1: cadastrar unidades e fontes; J2: registrar consumo mensal validado; J3: calcular com fatores versionados**, localmente, com segurança, testes e custos comprovados. Manter login individual, um perfil `funcionario` e acesso às unidades da própria empresa. A indicação genérica de testar cada papel no guia será aplicada ao único perfil do produto. Esse recorte ainda deve ser apresentado ao tutor.
 
@@ -44,17 +44,17 @@ A suíte existente do backend apresentou **182 testes aprovados, zero reprovados
 
 No navegador, a página apresentou uma calculadora didática de energia, combustível e resíduos. Não havia telas de login, unidades, vínculo de fontes ou registro mensal. O cálculo local funcionou com os valores iniciais, mas o resultado deixou de aparecer após recarregar. A mensagem de disponibilidade exibiu `HTTP 404 Not Found`, causada pela chamada a `/api/health`, enquanto o backend expõe `/healthz` e `/readyz`.
 
-![Calculadora local observada no ensaio, com erro na consulta de disponibilidade da API](../../assets/cp2-po-interface-2026-11-01.png)
+![Calculadora local observada no ensaio, com erro na consulta de disponibilidade da API](../assets/cp2-po-interface-2026-11-01.png)
 
 *Evidência da interface disponível no ensaio. A calculadora não constitui a demonstração autenticada de J1 a J3.*
 
-A [captura da mensagem HTTP 404](../../assets/cp2-po-api-404-2026-11-01.png) mostra a falha na consulta de disponibilidade.
+A [captura da mensagem HTTP 404](../assets/cp2-po-api-404-2026-11-01.png) mostra a falha na consulta de disponibilidade.
 
 Os dados para a demo também não são preparados automaticamente pelo Compose: o ambiente limpo começou sem fatores e sem contas de autenticação. Uma preparação manual foi usada apenas no diagnóstico complementar. Ela não transforma o ensaio inicial em uma execução sem ajustes manuais.
 
 ## Insumos e provas a conferir com cada responsável
 
-Os [resultados da consulta ao GitHub](evidencias/2026-11-01-github.json) registram os estados consultados sem alterar issues. As dependências são insumos para integração e aceite, não uma exigência de concluir todo o MVP antes de começar a conferência.
+O arquivo `evidencias/2026-11-01-github.json`, citado como registro dos estados consultados no GitHub sem alterar issues, não está versionado neste repositório. As dependências são insumos para integração e aceite, não uma exigência de concluir todo o MVP antes de começar a conferência.
 
 | Responsável e insumo | Resultado encontrado | O que falta para o PO conferir |
 | --- | --- | --- |

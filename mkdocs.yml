@@ -1,0 +1,58 @@
+site_name: CarbonTrace — Documentação
+site_description: Produto, requisitos, decisões técnicas e evidências do MVP CarbonTrace.
+site_url: https://ai-lab-g5.github.io/documentacao/
+repo_url: https://github.com/AI-Lab-G5/documentacao
+repo_name: AI-Lab-G5/documentacao
+edit_uri: edit/main/docs/
+strict: true
+
+theme:
+  name: mkdocs
+  locale: pt_BR
+  color_mode: auto
+  user_color_mode_toggle: true
+  navigation_depth: 3
+
+plugins:
+  - search:
+      lang: pt
+
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: true
+
+validation:
+  nav:
+    omitted_files: warn
+  links:
+    not_found: warn
+    anchors: warn
+    unrecognized_links: warn
+
+nav:
+  - Início: index.md
+  - Produto:
+      - Visão do produto: visao-de-produto.md
+      - Validação do problema: validacao/validacao-problema-e-defensibilidade.md
+  - Requisitos e planejamento:
+      - Backlog MoSCoW: backlog/MoSCoW.md
+      - Rastreabilidade: backlog/rastreabilidade.md
+      - Definition of Done: definition-of-done.md
+      - Revisão S3: backlog/revisao-2026-10-25-s3.md
+      - Revisão S4: backlog/revisao-2026-11-01-s4.md
+  - Arquitetura:
+      - Índice de ADRs: adr/README.md
+      - "ADR-001: Stack principal": adr/ADR-001-stack-principal.md
+      - "ADR-002: Autenticação": adr/ADR-002-autenticacao.md
+      - "ADR-003: Persistência": adr/ADR-003-persistencias.md
+      - "ADR-004: Estratégia de testes": adr/ADR-004-estrategia-testes.md
+      - "ADR-005: Fatores imutáveis": adr/ADR-005-fatores-imutaveis.md
+      - "ADR-006: Idempotência": adr/ADR-006-idempotencia.md
+      - "ADR-007: Aritmética decimal": adr/ADR-007-arimetica-decimal.md
+      - "ADR-008: Recorte do MVP": adr/ADR-008-recorte-crud.md
+  - API: api/README.md
+  - Checkpoint e evidências:
+      - Conferência do PO: backlog/aceite-cp2-po.md
+      - Execução local: backlog/evidencias/2026-11-01-execucao-local.md
+  - Contribuir: contribuir.md
