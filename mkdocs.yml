@@ -81,5 +81,6 @@ nav:
   - API: api/README.md
   - Checkpoint e evidências:
       - Conferência do PO: backlog/aceite-cp2-po.md
+      - Demo do CP3 em 15/11: backlog/demo-cp3-2026-11-15.md
       - Execução local: backlog/evidencias/2026-11-01-execucao-local.md
   - Contribuir: contribuir.md
