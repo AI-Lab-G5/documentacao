@@ -65,9 +65,9 @@ Para registrar execução, QA deve ligar cada critério a teste, comando, ambien
 
 ## Continuidade do planejamento e do aceite
 
-A [revisão da S3](revisao-2026-10-25-s3.md) conserva distribuição de responsáveis e consolidação de issues. O recorte do CP2 não elimina os critérios restantes do MVP. Seu aceite histórico exigia interface, API e emuladores integrados, evidências de autorização, testes de fronteira e gasto até US$ 5.
+A [revisão da S3](revisao-2026-10-25-s2.md) conserva distribuição de responsáveis e consolidação de issues. O recorte do CP2 não elimina os critérios restantes do MVP. Seu aceite histórico exigia interface, API e emuladores integrados, evidências de autorização, testes de fronteira e gasto até US$ 5.
 
-O plano prevê os arquivos `docs/rastreabilidade.md`, `docs/relatorio-testes-v1.md` e registros `docs/bugs/BUG-xxx.md` no repositório da aplicação. Eles não foram encontrados entre os arquivos inspecionados. Esta matriz de capacidades não é um relatório de testes executados. A [revisão S4](revisao-2026-11-01-s4.md) foi registrada em 01/11. A demonstração pessoal completa, a confirmação das regras e a vinculação dos comprovantes de custos continuam identificadas no [registro de aceite](aceite-cp2-po.md). O CA-04 de custos foi preservado como concluído conforme a issue do PO, sem inventar medição nesta inspeção.
+O plano prevê os arquivos `docs/rastreabilidade.md`, `docs/relatorio-testes-v1.md` e registros `docs/bugs/BUG-xxx.md` no repositório da aplicação. Eles não foram encontrados entre os arquivos inspecionados. Esta matriz de capacidades não é um relatório de testes executados. A [revisão S4](revisao-2026-11-01-s2.md) foi registrada em 01/11. A demonstração pessoal completa, a confirmação das regras e a vinculação dos comprovantes de custos continuam identificadas no [registro de aceite](aceite-cp2-po.md). O CA-04 de custos foi preservado como concluído conforme a issue do PO, sem inventar medição nesta inspeção.
 
 Ao atualizar este acompanhamento, registrar a revisão consultada e alterar cada capacidade somente com evidência correspondente. A descrição duradoura do produto permanece na visão e no backlog, evitando repetir um estado de sprint em todos os documentos.
 

@@ -131,7 +131,7 @@ No Demo Day, vale mostrar uma correção que preserva o relatório antigo, um re
 
 #### Antes do Demo Day
 
-As responsabilidades abaixo cobrem a validação do MVP completo. A equipe deve preparar os casos antes do evento e manter separadas a demonstração das jornadas, a pesquisa com usuários e a métrica exploratória de esforço. Os vínculos históricos com as issues estão na [revisão da S3](../backlog/revisao-2026-10-25-s3.md).
+As responsabilidades abaixo cobrem a validação do MVP completo. A equipe deve preparar os casos antes do evento e manter separadas a demonstração das jornadas, a pesquisa com usuários e a métrica exploratória de esforço. Os vínculos históricos com as issues estão na [revisão da S3](../backlog/revisao-2026-10-25-s2.md).
 
 | Função | Integrante |
 | --- | --- |

@@ -36,7 +36,7 @@ Use `python -m mkdocs build --strict` para validar e gerar o site em `site/`. O 
 - Use o [índice de decisões arquiteturais](docs/adr/README.md) para entender as escolhas de tecnologia, autorização, persistência e cálculo.
 - Consulte o [guia da API](docs/api/README.md) e a [OpenAPI planejada](docs/api/openapi.yaml) para conhecer operações, dados e respostas do contrato pretendido.
 - Use a [Definition of Done](docs/definition-of-done.md) e o [template de PR](.github/pull_request_template.md) para preparar entregas e apresentar suas evidências.
-- A [revisão de planejamento da S3](docs/backlog/revisao-2026-10-25-s3.md) e a [revisão da S4](docs/backlog/revisao-2026-11-01-s4.md) conservam prioridades, responsáveis e justificativas.
+- A [revisão de planejamento da S3](docs/backlog/revisao-2026-10-25-s2.md) e a [revisão da S4](docs/backlog/revisao-2026-11-01-s2.md) conservam prioridades, responsáveis e justificativas.
 - O [registro de conferência do PO para o CP2](docs/backlog/aceite-cp2-po.md) reúne roteiro de demo, evidências consultadas, ensaio local e pendências de aceite da issue #15.
 
 ## Recorte aprovado
@@ -61,7 +61,7 @@ O planejamento acadêmico é conservado como histórico. Checkpoint é uma avali
 | [Sprint 3: 26/10 a 01/11/2026](https://github.com/AI-Lab-G5/CarbonTrace/milestone/3) | Desenvolver cálculo versionado e reunir evidências das três primeiras jornadas. |
 | Demo Day: 05/12/2026 | Apresentar as cinco jornadas homologadas, incluindo PDF e CSV. |
 
-A revisão de 25/10 distribuiu o trabalho em dez issues, uma por integrante em cada sprint. Dashboard e exportações continuaram obrigatórios para o MVP, com planejamento nas semanas 5 a 8. Os responsáveis, as issues e as condições de avaliação estão na [revisão histórica](docs/backlog/revisao-2026-10-25-s3.md). Alterações nas exigências técnicas do curso dependem do tutor.
+A revisão de 25/10 distribuiu o trabalho em dez issues, uma por integrante em cada sprint. Dashboard e exportações continuaram obrigatórios para o MVP, com planejamento nas semanas 5 a 8. Os responsáveis, as issues e as condições de avaliação estão na [revisão histórica](docs/backlog/revisao-2026-10-25-s2.md). Alterações nas exigências técnicas do curso dependem do tutor.
 
 A infraestrutura prevista utiliza GCP e Firebase, com teto acumulado de US$ 50 no ciclo. A estimativa inicial de US$ 3 a US$ 8 ainda precisa de memória de cálculo. Os limites registrados são US$ 5 no CP2 e US$ 12 no CP3. Ao atingir US$ 40, a equipe deve revisar o consumo e desligar recursos não críticos para evitar ultrapassar o teto. Gastos exigem registros datados.
 

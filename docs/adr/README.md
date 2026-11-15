@@ -12,6 +12,7 @@ Os ADRs explicam por que o CarbonTrace adota certas regras e tecnologias. Cada r
 | [ADR-006: idempotência](ADR-006-idempotencia.md) | Como reenviar uma operação e tratar edições simultâneas sem perder dados? |
 | [ADR-007: precisão e arredondamento](ADR-007-arimetica-decimal.md) | Quais valores são somados e como os resultados são apresentados? |
 | [ADR-008: recorte do produto](ADR-008-recorte-crud.md) | O que foi simplificado no MVP e quais jornadas foram preservadas? |
+| [ADR-009: Plano Custo Zero no CP3](ADR-009-plano-custo-zero.md) | Quais serviços e adaptações sustentam a publicação com meta de US$ 0? |
 
 Os registros 001 a 007 foram originalmente propostos em 16/10/2026 pelo Tech Lead do Grupo 05. A revisão de escopo de 23/10 foi consolidada pelo ADR-008, com planejamento de entregas registrado em 25/10. Cada arquivo conserva a atribuição e o status da decisão. A reescrita textual não aprova novas regras nem comprova implementação.
 

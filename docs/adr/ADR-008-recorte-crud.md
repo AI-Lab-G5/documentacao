@@ -60,7 +60,7 @@ O Ishikawa permanece um diagnóstico de hipóteses, sem obrigar tratar todas as 
 
 ## Entregas e verificação
 
-A [revisão histórica de 25/10](../backlog/revisao-2026-10-25-s3.md) distribuiu dez issues, uma por integrante em cada uma de duas sprints. O recorte do CP2 ficou em cadastro, coleta e cálculo locais. Dashboard e exportações continuaram obrigatórios no MVP, planejados nas semanas 5 a 8. Correção concorrente, cancelamento com reserva de chave, snapshots completos e a janela de idempotência de 24 horas ficaram para a evolução posterior ao recorte inicial.
+A [revisão histórica de 25/10](../backlog/revisao-2026-10-25-s2.md) distribuiu dez issues, uma por integrante em cada uma de duas sprints. O recorte do CP2 ficou em cadastro, coleta e cálculo locais. Dashboard e exportações continuaram obrigatórios no MVP, planejados nas semanas 5 a 8. Correção concorrente, cancelamento com reserva de chave, snapshots completos e a janela de idempotência de 24 horas ficaram para a evolução posterior ao recorte inicial.
 
 Cada critério entregue precisa de teste correspondente. Contagens fixas de 100 recálculos, 1.000 agregações ou 19 de 20 erros não substituem essa cobertura. QA prepara testes, matriz e relatório. PO refina e confere o aceite. Backend implementa, liderança técnica revisa, e DevOps prepara ambiente, CI e evidências de custos. O histórico conserva os responsáveis e as issues sem declarar sua conclusão.
 

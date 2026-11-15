@@ -66,8 +66,10 @@ nav:
       - Backlog MoSCoW: backlog/MoSCoW.md
       - Rastreabilidade: backlog/rastreabilidade.md
       - Definition of Done: definition-of-done.md
-      - Revisão S3: backlog/revisao-2026-10-25-s3.md
-      - Revisão S4: backlog/revisao-2026-11-01-s4.md
+      - Revisão S3: backlog/revisao-2026-10-25-s2.md
+      - Revisão S4: backlog/revisao-2026-11-01-s2.md
+      - Revisão S5: backlog/revisao-2026-11-09-s3.md
+      - Revisão S6: backlog/revisao-2026-11-15-s3.md
   - Arquitetura:
       - Índice de ADRs: adr/README.md
       - "ADR-001: Stack principal": adr/ADR-001-stack-principal.md
@@ -78,9 +80,11 @@ nav:
       - "ADR-006: Idempotência": adr/ADR-006-idempotencia.md
       - "ADR-007: Aritmética decimal": adr/ADR-007-arimetica-decimal.md
       - "ADR-008: Recorte do MVP": adr/ADR-008-recorte-crud.md
+      - "ADR-009: Plano Custo Zero": adr/ADR-009-plano-custo-zero.md
   - API: api/README.md
   - Checkpoint e evidências:
-      - Conferência do PO: backlog/aceite-cp2-po.md
+      - Conferência do PO no CP2: backlog/aceite-cp2-po.md
+      - Aceite público do CP3: backlog/aceite-cp3-po.md
       - Demo do CP3 em 15/11: backlog/demo-cp3-2026-11-15.md
       - Execução local: backlog/evidencias/2026-11-01-execucao-local.md
   - Contribuir: contribuir.md

@@ -18,7 +18,7 @@ Manter Python com FastAPI na API e React com TypeScript e Vite na interface. A A
 
 Usar Firebase Authentication para identificar contas individuais e Firestore para persistir os dados. O ambiente local utiliza Docker Compose e os emuladores de Authentication e Firestore. GitHub Actions executa as verificações automatizadas.
 
-A hospedagem prevista é Cloud Run para a API e Firebase Hosting para a interface. Workload Identity Federation permite autenticar a implantação sem manter uma chave de serviço permanente no processo. A escolha do serviço não comprova que ele já está implantado.
+O desenho original previa Cloud Run para a API, Firebase Hosting para a interface e Workload Identity Federation para autenticar a implantação. A hospedagem e a credencial propostas para a demonstração do CP3 seguem a decisão do [Plano Custo Zero](ADR-009-plano-custo-zero.md).
 
 Os arquivos PDF e CSV serão gerados de forma síncrona a partir de um cálculo preservado. A biblioteca de PDF precisa ser validada pela equipe. Não é necessário introduzir filas, jobs ou armazenamento permanente de arquivos para atender esse fluxo.
 
@@ -28,7 +28,7 @@ Alternativas avaliadas:
 - **Java com BigDecimal ou C# com decimal:** são opções viáveis, sem benchmark do projeto que justifique o trabalho de migração.
 - **Serviços adicionais para processamento e arquivos:** adiados porque a geração síncrona atende ao recorte planejado.
 
-O cronograma de desenvolvimento local e publicação permanece no [registro de planejamento](../backlog/revisao-2026-10-25-s3.md) e na visão do produto.
+O cronograma de desenvolvimento local e publicação permanece no [registro de planejamento](../backlog/revisao-2026-10-25-s2.md) e na visão do produto.
 
 ## Consequências
 

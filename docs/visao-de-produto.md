@@ -153,7 +153,7 @@ A arquitetura separa interface, API e persistência. O navegador apresenta formu
 | Autenticação | Firebase Authentication | Identificar o usuário por token. |
 | Banco | Cloud Firestore | Guardar dados separados por empresa, fatores e registros históricos. |
 | Desenvolvimento local | Docker Compose e emuladores de Auth e Firestore | Reproduzir os serviços com dados sintéticos. |
-| Hospedagem prevista | Cloud Run e Firebase Hosting | Publicar API e interface, respectivamente. |
+| Hospedagem prevista | Render Free para a API e Firebase Hosting no Spark para a interface | Demonstrar J1–J4 com a meta de US$ 0, conforme o [Plano Custo Zero](adr/ADR-009-plano-custo-zero.md). |
 | Contrato e entrega | OpenAPI, GitHub Actions e Workload Identity Federation | Especificar operações, executar verificações e autenticar implantações. |
 
 A API deve obter a empresa do token, por `tenant_id`, e aceitar o papel `papel=funcionario`. O navegador não escolhe outra empresa por parâmetro. O acesso direto ao Firestore deve ser bloqueado para clientes anônimos e autenticados. Como o Admin SDK ignora essas regras, a API também precisa autorizar cada operação.
@@ -191,7 +191,7 @@ Os marcos abaixo preservam o planejamento acadêmico. A situação da aplicaçã
 | --- | --- | --- |
 | Checkpoint 1 | 18/10 | Visão, Ishikawa, backlog, pesquisa ou evidências secundárias identificadas, hipótese de diferenciação, ADRs, OpenAPI v0.1, DoD, ambiente local, CI com lint e build, dados reproduzíveis, `.env.example`, alertas de orçamento, teste de isolamento escrito, ficha metodológica e fatores v1. |
 | Checkpoint 2 | 01/11 | Cadastro, coleta e cálculo versionado locais. Evidências de acessibilidade, autorização, bloqueio direto ao Firestore, testes de fronteira, matriz e relatório, CI com testes e custo até US$ 5. |
-| Checkpoint 3 | 15/11 | Publicação em Hosting e Cloud Run, disponibilidade, logs JSON, Workload Identity Federation e custo até US$ 12. Avaliação de usabilidade prevista nessa etapa. |
+| Checkpoint 3 | 15/11 | Publicação para conferência de J1–J4, disponibilidade, logs JSON e meta de US$ 0 com as adaptações do [Plano Custo Zero](adr/ADR-009-plano-custo-zero.md). Avaliação de usabilidade prevista nessa etapa. |
 | Checkpoint 4 | 29/11 | Metas de cobertura, Lighthouse e desempenho, verificações de segurança e CI, reversão de implantação ensaiada e relatório de custos. |
 | Demo Day | 05/12 | Homologação das cinco jornadas e apresentação das evidências de reprodução, histórico e relatórios. |
 

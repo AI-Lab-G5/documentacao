@@ -6,13 +6,15 @@ MoSCoW organiza as prioridades: **Must** é obrigatório para o MVP, **Should** 
 
 O funcionário usa uma conta individual e pode operar todas as unidades da própria empresa. Neste documento, **unidade** significa loja, filial ou franquia. **Unidade de medida** significa kWh, MWh, litro ou quilograma. **Competência** é o mês de referência do consumo. **Snapshot** é o registro preservado dos dados e resultados de um cálculo.
 
-As prioridades seguem o [ADR-008](../adr/ADR-008-recorte-crud.md). O planejamento de entregas de 25/10/2026 permanece abaixo como histórico e não determina o estado de implementação das histórias. A [revisão da S4](revisao-2026-11-01-s4.md) registra a continuidade das prioridades. O [acompanhamento do PO](aceite-cp2-po.md) apresenta a conferência da issue #15 e as pendências de aceite.
+As prioridades seguem o [ADR-008](../adr/ADR-008-recorte-crud.md). O planejamento de entregas de 25/10/2026 permanece abaixo como histórico e não determina o estado de implementação das histórias. A [revisão da S4](revisao-2026-11-01-s2.md) registra a continuidade das prioridades. O [acompanhamento do PO](aceite-cp2-po.md) apresenta a conferência da issue #15 e as pendências de aceite.
+
+No CP3, J1–J3 e J4 são **Must**. Os critérios semanais, a decisão de custo zero e as pendências retomadas constam nas [revisões da S5](revisao-2026-11-09-s3.md) e [da S6](revisao-2026-11-15-s3.md).
 
 ## Recorte de aceite do CP2 — 01/11/2026
 
 **Recorte de planejamento histórico.** A revisão de 25/10 definiu uma primeira entrega local de cadastro, coleta e cálculo versionado. A tabela explica o comportamento esperado naquele recorte. As funcionalidades das colunas seguintes continuaram obrigatórias no MVP, conforme cada história. Ela não é uma lista de funcionalidades já entregues.
 
-Referências: [issue de refinamento #5](https://github.com/AI-Lab-G5/CarbonTrace/issues/5) e [registro de planejamento da S3](revisao-2026-10-25-s3.md).
+Referências: [issue de refinamento #5](https://github.com/AI-Lab-G5/CarbonTrace/issues/5) e [registro de planejamento da S3](revisao-2026-10-25-s2.md).
 
 | História | Comportamento previsto para o CP2 | Continuidade no MVP | Issues relacionadas |
 | --- | --- | --- | --- |
@@ -123,6 +125,7 @@ Como funcionário, quero consultar os resultados da rede por mês, unidade e esc
 2. **Consulta de uma versão salva.** Quando um snapshot for selecionado, utilizar apenas seus dados preservados. Um novo cálculo não altera snapshots anteriores.
 3. **Consistência numérica.** Nos cenários determinísticos de frações, revisões e cancelamentos, registrar a semente dos dados e verificar que a soma exata das unidades é igual ao total. Explicar eventual diferença entre a soma das parcelas exibidas e o total exibido.
 4. **Consulta completa e paginação.** Exibir linhas com padrão de 20 e máximo de 100 itens por página. Total e mediana devem considerar todo o snapshot autorizado, não apenas a página. Usar consultas filtradas e limitadas. Um listener que acompanhe muitos dados exige justificativa.
+5. **Consolidação por competência e região no CP3.** Apresentar o total da rede, os totais por região e a mediana das unidades elegíveis usando somente os dados da competência selecionada. Conferir a consolidação com o [cenário de aceite de J4](#regras-e-cenario-de-aceite-de-j4).
 
 ### CT-M09: Origem do resultado (J3/J5)
 
@@ -156,7 +159,31 @@ Como funcionário, quero comparar as emissões das lojas da minha empresa para i
 1. **Lojas elegíveis e ordenação.** Considerar apenas unidades ativas, com pelo menos uma fonte esperada e coleta completa no snapshot. Zero explícito é coleta válida. Ordenar emissões em kgCO2e de forma decrescente, com desempate pelo código da unidade. Não normalizar por área.
 2. **Regra do alerta.** Com pelo menos três unidades elegíveis e mediana maior que zero, calcular `desvio = (valor − mediana) / mediana × 100`. Alertar somente quando `abs(desvio) > 50`, usando o valor anterior ao arredondamento visual. Exatamente +50% e −50% não geram alerta.
 3. **Comparação indisponível.** Com menos de três unidades elegíveis ou mediana zero, mostrar aviso sem classificar desvios. Unidades incompletas permanecem visíveis como pendências.
-4. **Interpretação e exemplo.** O alerta é operacional, não uma medida estatística ou de eficiência. Para totais 100, 100 e 200, a mediana é 100 e somente 200 gera alerta. Testar limites de 50%, zeros e insuficiência de unidades.
+4. **Interpretação e exemplo.** O alerta é operacional, não uma medida estatística ou de eficiência. Usar o [cenário de aceite de J4](#regras-e-cenario-de-aceite-de-j4) como exemplo. Testar limites de 50%, zeros e insuficiência de unidades.
+
+#### Regras e cenário de aceite de J4
+
+| Unidade | Região sintética | Emissões em 2026-10 (kgCO2e) | Emissões em 2026-11 (kgCO2e) |
+| --- | --- | ---: | ---: |
+| Loja A | Sudeste | 100 | 10 |
+| Loja B | Sudeste | 100 | 20 |
+| Loja C | Sul | 200 | 30 |
+
+As três lojas pertencem à mesma empresa, estão ativas e têm coleta completa de pelo menos uma fonte esperada em cada competência. Com os dados dos dois meses disponíveis, consultar o dashboard para a rede inteira e alternar a competência de `2026-10` para `2026-11` e de volta para `2026-10`.
+
+| Competência consultada | Total da rede (kgCO2e) | Mediana (kgCO2e) | Sudeste (kgCO2e) | Sul (kgCO2e) |
+| --- | ---: | ---: | ---: | ---: |
+| `2026-10` | **400** | **100** | **200** | **200** |
+| `2026-11` | **60** | **20** | **30** | **30** |
+
+Em cada consulta, a soma das unidades e a soma dos totais regionais devem ser iguais ao total da rede. Ao voltar a `2026-10`, os valores devem permanecer em 400, 100 e 200/200 kgCO2e, respectivamente. Na comparação de outubro para a rede inteira, somente a Loja C gera alerta. Os valores do cenário têm finalidade exclusiva de aceite e não constituem limites ambientais do guia.
+
+| Regra | Referência para confirmação com TL e Backend |
+| --- | --- |
+| Tetos de consumo | O catálogo usa 1.000.000 kWh para eletricidade, 200.000 L para diesel, 100.000 L para gasolina e 50.000 kg para GLP, aplicados depois da conversão para a unidade base. Os valores aguardam confirmação como regra de produto. [Rastreabilidade](rastreabilidade.md) |
+| Competência | O backlog exige `AAAA-MM`, com mês entre `01` e `12`. A API aceita de `2025-01` até o mês corrente. A confirmação dessa faixa adicional está pendente. [CT-M03](#ct-m03-coleta-validada-j2) e [rastreabilidade](rastreabilidade.md) |
+| Arredondamento | A regra documentada é somar em `Decimal` com valores exatos e arredondar somente a apresentação para três casas com `ROUND_HALF_EVEN`. A implementação registrada arredonda cada lançamento antes da soma. Falta confirmar o alinhamento da implementação de J4 com a regra. [ADR-007](../adr/ADR-007-arimetica-decimal.md) e [issue #35](https://github.com/AI-Lab-G5/CarbonTrace/issues/35) |
+| Região | As regiões da tabela são dados sintéticos. A definição do campo ou do mapeamento por UF, o tratamento de unidades sem região e a preservação da classificação no snapshot dependem do contrato de J4. [Issue #34](https://github.com/AI-Lab-G5/CarbonTrace/issues/34) |
 
 ## Should, Could e exclusões
 
@@ -191,6 +218,6 @@ Cada conclusão deve ligar requisito, critério de aceite, teste, resultado, ver
 
 Para o CP2, o compromisso histórico incluiu as três primeiras jornadas locais, interface acessível, bloqueio direto ao Firestore e quatro casos de autorização por rota: sem token, expirado, papel incorreto e empresa incorreta. Os testes de coleta deveriam cobrir zero, negativo, teto, medida e mês, além dos tipos e formatos aplicáveis. CI deveria executar lint, build e testes e bloquear merge com falha. QA produziria `docs/rastreabilidade.md` e `docs/relatorio-testes-v1.md` na aplicação, com totais, cobertura e falhas identificadas. DevOps prepararia calculadora e faturamento, e PO conferiria custo acumulado até US$ 5.
 
-Continuam registrados para as etapas posteriores: publicação e operação com custo até US$ 12 no CP3, cobertura de pelo menos 80% do domínio e 60% global, Lighthouse de pelo menos 90, p95 de leitura até 800 ms e escrita até 1,5 s, segurança e reversão de implantação no CP4. Modificar as exigências do caderno depende do tutor.
+O guia previa publicação e operação com custo de até US$ 12 no CP3. A [revisão da S6](revisao-2026-11-15-s3.md#decisao-de-custo-zero) registra a meta adotada de US$ 0. Para as etapas posteriores, seguem as metas de cobertura de pelo menos 80% do domínio e 60% global, Lighthouse de pelo menos 90, p95 de leitura até 800 ms e escrita até 1,5 s, segurança e reversão de implantação no CP4. Modificar as exigências do caderno depende do tutor.
 
-A [revisão histórica](revisao-2026-10-25-s3.md) conserva as dez issues e suas responsabilidades. Essas condições de planejamento não comprovam execução. A [rastreabilidade](rastreabilidade.md) apresenta o código consultado e as diferenças restantes.
+A [revisão histórica](revisao-2026-10-25-s2.md) conserva as dez issues e suas responsabilidades. Essas condições de planejamento não comprovam execução. A [rastreabilidade](rastreabilidade.md) apresenta o código consultado e as diferenças restantes.
