@@ -8,7 +8,7 @@ O funcionário usa uma conta individual e pode operar todas as unidades da próp
 
 As prioridades seguem o [ADR-008](../adr/ADR-008-recorte-crud.md). O planejamento de entregas de 25/10/2026 permanece abaixo como histórico e não determina o estado de implementação das histórias. A [revisão da S4](revisao-2026-11-01-s2.md) registra a continuidade das prioridades. O [acompanhamento do PO](aceite-cp2-po.md) apresenta a conferência da issue #15 e as pendências de aceite.
 
-No CP3, J1–J3 e J4 são **Must**. Os critérios semanais, a decisão de custo zero e as pendências retomadas constam nas [revisões da S5](revisao-2026-11-09-s3.md) e [da S6](revisao-2026-11-15-s3.md).
+No CP3, J1–J3 e J4 são **Must**. Os critérios semanais, a decisão de custo zero e as pendências retomadas constam nas [revisões da S5](revisao-2026-11-09-s3.md) e [da S6](revisao-2026-11-15-s3.md). No CP4 (29/11/2026), as regras de negócio abaixo foram homologadas e o escopo **Must** do MVP foi **congelado** conforme o [aceite do CP4](aceite-cp4-po.md).
 
 ## Recorte de aceite do CP2 — 01/11/2026
 
@@ -81,12 +81,12 @@ Como funcionário, quero usar minha conta para acessar as lojas da minha empresa
 
 Como funcionário, quero informar o consumo de uma fonte em uma loja e um mês para obter um registro válido e identificável.
 
-1. **Validação antes de gravar.** Exigir competência no formato `AAAA-MM`, com mês entre 01 e 12. `2026-10` é válido, enquanto `2026-00`, `2026-13` e `2026-1` são inválidos. A fonte deve estar ativa. A quantidade deve ser decimal finita, maior ou igual a zero e até o teto documentado para a fonte e a medida. Eletricidade aceita kWh ou MWh, diesel e gasolina aceitam L e GLP aceita kg. Ausência, negativo, valor não finito, medida incompatível ou mês inválido retornam HTTP 422 sem gravação. Zero explícito é aceito e não se confunde com informação ausente.
+1. **Validação antes de gravar.** Exigir competência no formato `AAAA-MM`, com mês entre 01 e 12, na faixa homologada de **`2025-01` até o mês corrente (`atual`)**. `2026-10` é válido, enquanto `2024-12`, `2026-00`, `2026-13`, `2026-1` e meses futuros são inválidos. A fonte deve estar ativa. A quantidade deve ser decimal finita, maior ou igual a zero e até o teto homologado após conversão para a unidade-base (`1.000.000 kWh` para eletricidade, `200.000 L` para diesel, `100.000 L` para gasolina e `50.000 kg` para GLP). Eletricidade aceita kWh ou MWh, diesel e gasolina aceitam L e GLP aceita kg. Ausência, negativo, valor não finito, medida incompatível ou mês inválido retornam HTTP 422 sem gravação. Zero explícito é aceito e não se confunde com informação ausente.
 2. **Identificação e prevenção de duplicatas.** Guardar empresa, loja, fonte, mês, quantidade e medida originais, identificador do autor (UID), instante e revisão 1. Deve existir um lançamento lógico por loja, fonte e mês. Uma nova entrada para essa combinação retorna HTTP 409, inclusive após cancelamento.
 3. **Reenvio da mesma operação.** Durante 24 horas, a mesma `Idempotency-Key` com os mesmos dados retorna o recurso anterior, sem nova revisão ou evento. Reutilizar a chave com outros dados retorna HTTP 409. Não é obrigatório usar hash criptográfico.
 4. **Testes e facilidade de coleta.** QA prepara e executa testes de zero, negativo, teto, medida e mês, verificando que entradas inválidas não são gravadas. O PO confere os exemplos e a cobertura por critério. Uma quantidade digitada errada, mas válida, não precisa ser detectada automaticamente. A avaliação posterior de usabilidade exige que cada um de três participantes registre quatro fontes em até cinco minutos.
 
-O valor e a justificativa dos tetos dependem de confirmação de TL e Backend, conforme [#7](https://github.com/AI-Lab-G5/CarbonTrace/issues/7) e [#11](https://github.com/AI-Lab-G5/CarbonTrace/issues/11), antes dos testes de fronteira de [#24](https://github.com/AI-Lab-G5/CarbonTrace/issues/24). O código contém tetos e restrições de datas que estão descritos na rastreabilidade. Sua presença não substitui a confirmação da regra de produto. Não presumir limite ambiental ou faixa adicional de datas.
+Os tetos acima e a faixa de competência `2025-01..atual` foram homologados no CA-01 do CP4 como filtros anti-erro de digitação e janela do catálogo, conforme descrito na seção [Regras homologadas do produto](#regras-homologadas-do-produto-ca-01-cp4) e na [rastreabilidade](rastreabilidade.md). Não presumir limite ambiental adicional nem aceitar meses fora da faixa `2025-01..atual`.
 
 ### CT-M04: Fatores imutáveis (J3)
 
@@ -104,7 +104,7 @@ Como funcionário, quero transformar os consumos em emissões e repetir um cálc
 1. **Conversão e resultado esperado.** Com fator sintético de 0,5 kgCO2e/kWh, calcular separadamente 1 MWh e 1.000 kWh deve produzir exatamente 500 kgCO2e em ambos os casos. As outras fontes usam suas medidas fixas. Rejeitar medidas incompatíveis.
 2. **Registro preservado do cálculo.** Salvar um snapshot imutável com consumos e revisões, fontes esperadas, conversões, fatores e versões, metodologia fixa, UID, datas e resultados.
 3. **Reprodução histórica.** Recalcular um resultado salvo depois de disponibilizar outro fator ou corrigir um consumo deve produzir diferença zero, usando as entradas e os fatores originais. Referências explícitas são suficientes. Não há quantidade fixa de repetições nem hash obrigatório.
-4. **Precisão e apresentação.** Usar `Decimal` no domínio e texto decimal no JSON e no banco. Somar valores exatos sem arredondamento intermediário. Exibir três casas decimais com `ROUND_HALF_EVEN`.
+4. **Precisão e apresentação.** Usar `Decimal` no domínio e texto decimal no JSON e no banco (recusando `float`). Na regra homologada no CA-01 do CP4, cada lançamento é convertido, multiplicado pelo fator e arredondado para três casas decimais com `ROUND_HALF_EVEN`; a consolidação soma as emissões já arredondadas em escala fixa de três casas, sem rearredondamento intermediário, garantindo igualdade exata entre parcelas e total.
 5. **Significado do resultado.** Explicar que a estimativa cobre apenas as fontes previstas e não equivale a inventário completo homologado. Casos sintéticos demonstram comportamento técnico. Referências ambientais reais exigem conferência específica.
 6. **Registro mínimo do recorte histórico do CP2.** Salvar e permitir consultar consumo original, quantidade, medida, conversão, autoria, data, resultado e valor e versão do fator utilizado. Disponibilizar B não altera o cálculo feito com A. Esse recorte inicial não exige o snapshot completo da rede descrito acima.
 
@@ -125,7 +125,7 @@ Como funcionário, quero consultar os resultados da rede por mês, unidade e esc
 2. **Consulta de uma versão salva.** Quando um snapshot for selecionado, utilizar apenas seus dados preservados. Um novo cálculo não altera snapshots anteriores.
 3. **Consistência numérica.** Nos cenários determinísticos de frações, revisões e cancelamentos, registrar a semente dos dados e verificar que a soma exata das unidades é igual ao total. Explicar eventual diferença entre a soma das parcelas exibidas e o total exibido.
 4. **Consulta completa e paginação.** Exibir linhas com padrão de 20 e máximo de 100 itens por página. Total e mediana devem considerar todo o snapshot autorizado, não apenas a página. Usar consultas filtradas e limitadas. Um listener que acompanhe muitos dados exige justificativa.
-5. **Consolidação por competência e região no CP3.** Apresentar o total da rede, os totais por região e a mediana das unidades elegíveis usando somente os dados da competência selecionada. Conferir a consolidação com o [cenário de aceite de J4](#regras-e-cenario-de-aceite-de-j4).
+5. **Consolidação por competência e região no CP3/CP4.** Apresentar o total da rede, os totais por região (regra homologada: **Macrorregião IBGE via UF**) e a mediana das unidades elegíveis usando somente os dados da competência selecionada. Conferir a consolidação com o [cenário de aceite de J4](#regras-e-cenario-de-aceite-de-j4).
 
 ### CT-M09: Origem do resultado (J3/J5)
 
@@ -142,7 +142,7 @@ Como funcionário, quero compartilhar um cálculo salvo em PDF e CSV, mantendo o
 1. **Mesmo cálculo nos dois formatos.** Receber um `calculationId` salvo e identificar empresa, competência, snapshot, loja, fonte, consumos e revisões, conversões, fatores, metodologia, UID e datas.
 2. **Reexportação histórica.** Após corrigir ou cancelar um consumo ou disponibilizar outro fator, exportar novamente o snapshot A deve preservar seus dados. A data de geração do arquivo pode mudar.
 3. **Geração e limites.** Gerar o arquivo de forma síncrona, sem aprovação, fechamento, jobs ou Cloud Storage obrigatório. Indicar pendências e fatores preliminares. O PDF não certifica os dados. Sem registros, produzir CSV com cabeçalho e PDF explicativo.
-4. **Compromisso de entrega.** A exportação continua Must até 05/12/2026. No planejamento histórico, sua implementação ficou fora das dez issues do CP2 e deveria receber planejamento posterior explícito.
+4. **Compromisso de entrega.** A exportação continua Must até 08/12/2026. No planejamento histórico, sua implementação ficou fora das dez issues do CP2 e deveria receber planejamento posterior explícito.
 
 ### CT-M11: Cancelamento lógico (novo, J2)
 
@@ -178,12 +178,22 @@ As três lojas pertencem à mesma empresa, estão ativas e têm coleta completa 
 
 Em cada consulta, a soma das unidades e a soma dos totais regionais devem ser iguais ao total da rede. Ao voltar a `2026-10`, os valores devem permanecer em 400, 100 e 200/200 kgCO2e, respectivamente. Na comparação de outubro para a rede inteira, somente a Loja C gera alerta. Os valores do cenário têm finalidade exclusiva de aceite e não constituem limites ambientais do guia.
 
-| Regra | Referência para confirmação com TL e Backend |
-| --- | --- |
-| Tetos de consumo | O catálogo usa 1.000.000 kWh para eletricidade, 200.000 L para diesel, 100.000 L para gasolina e 50.000 kg para GLP, aplicados depois da conversão para a unidade base. Os valores aguardam confirmação como regra de produto. [Rastreabilidade](rastreabilidade.md) |
-| Competência | O backlog exige `AAAA-MM`, com mês entre `01` e `12`. A API aceita de `2025-01` até o mês corrente. A confirmação dessa faixa adicional está pendente. [CT-M03](#ct-m03-coleta-validada-j2) e [rastreabilidade](rastreabilidade.md) |
-| Arredondamento | A regra documentada é somar em `Decimal` com valores exatos e arredondar somente a apresentação para três casas com `ROUND_HALF_EVEN`. A implementação registrada arredonda cada lançamento antes da soma. Falta confirmar o alinhamento da implementação de J4 com a regra. [ADR-007](../adr/ADR-007-arimetica-decimal.md) e [issue #35](https://github.com/AI-Lab-G5/CarbonTrace/issues/35) |
-| Região | As regiões da tabela são dados sintéticos. A definição do campo ou do mapeamento por UF, o tratamento de unidades sem região e a preservação da classificação no snapshot dependem do contrato de J4. [Issue #34](https://github.com/AI-Lab-G5/CarbonTrace/issues/34) |
+### Regras homologadas do produto (CA-01 / CP4)
+
+| Regra | Definição homologada | Base técnica e situação na aplicação |
+| --- | --- | --- |
+| **Tetos de consumo** | `1.000.000 kWh` (eletricidade), `200.000 L` (diesel), `100.000 L` (gasolina) e `50.000 kg` (GLP), aplicados **após conversão** para a unidade-base como filtro contra erro de digitação (alteráveis apenas via nova versão do catálogo). | Homologado conforme catálogo `v1`/`v2` e `backend/app/dominio/calculo.py`. |
+| **Faixa de competência** | Formato `AAAA-MM`, mês `01` a `12`, intervalo válido de **`2025-01` até o mês corrente (`atual`)**. Meses anteriores a `2025-01` (início do catálogo `v1`) ou futuros são rejeitados com HTTP 422. | Homologado conforme `backend/app/dominio/competencia.py`. |
+| **Arredondamento e soma** | `Decimal` no domínio e texto decimal no JSON/Firestore (recusa `float`). Cada lançamento é arredondado para **3 casas decimais** com `ROUND_HALF_EVEN`; a consolidação soma as emissões já arredondadas sem rearredondar no agregado, garantindo igualdade exata `total_kg_co2e == soma(por_unidade) == soma(por_regiao) == soma(por_escopo)`. Desvios da mediana (`abs(desvio) > 50%`) são avaliados **antes** do arredondamento visual de 2 casas do percentual (`±50%` exato não alerta; `±50,001%` alerta). | Homologado e alinhado ao `ADR-009` do CarbonTrace, `calculo.py`, `agregacao.py` (incluindo correção de alerta no commit `59b150d`) e [ADR-007](../adr/ADR-007-arimetica-decimal.md). |
+| **Regra de região** | **Macrorregião IBGE via UF** (`Norte`, `Nordeste`, `Centro-Oeste`, `Sudeste`, `Sul`), derivada da UF cadastrada na unidade (com marcador explícito `--` quando UF ausente). | Homologado no CA-01. Na revisão `211ab60` do CarbonTrace, `snapshots.py` ainda agrupa diretamente por `uf` enquanto a conversão UF → Macrorregião IBGE é concluída em `#34`/`#35` ([rastreabilidade](rastreabilidade.md)). |
+
+### Congelamento do escopo Must do MVP (CP4)
+
+Fica **congelado a partir do CP4 (29/11/2026)** o escopo **Must** do MVP (CT-M01 a CT-M05 e CT-M07 a CT-M12): **nenhuma nova feature entra após o CP4**. O trabalho até o Demo Day (`08/12/2026`) restringe-se a:
+
+- concluir as entregas Must já planejadas e em curso (integração do dashboard J4 na interface `#36`, exportação PDF/CSV `CT-M10` de J5 e alinhamento da regra de Macrorregião IBGE via UF e lacunas contratuais Must aplicáveis);
+- corrigir eventuais defeitos mantendo zero bugs críticos abertos (CA-03);
+- consolidar testes, evidências FinOps, runbook de rollback e documentação de aceite.
 
 ## Should, Could e exclusões
 
@@ -218,6 +228,6 @@ Cada conclusão deve ligar requisito, critério de aceite, teste, resultado, ver
 
 Para o CP2, o compromisso histórico incluiu as três primeiras jornadas locais, interface acessível, bloqueio direto ao Firestore e quatro casos de autorização por rota: sem token, expirado, papel incorreto e empresa incorreta. Os testes de coleta deveriam cobrir zero, negativo, teto, medida e mês, além dos tipos e formatos aplicáveis. CI deveria executar lint, build e testes e bloquear merge com falha. QA produziria `docs/rastreabilidade.md` e `docs/relatorio-testes-v1.md` na aplicação, com totais, cobertura e falhas identificadas. DevOps prepararia calculadora e faturamento, e PO conferiria custo acumulado até US$ 5.
 
-O guia previa publicação e operação com custo de até US$ 12 no CP3. A [revisão da S6](revisao-2026-11-15-s3.md#decisao-de-custo-zero) registra a meta adotada de US$ 0. Para as etapas posteriores, seguem as metas de cobertura de pelo menos 80% do domínio e 60% global, Lighthouse de pelo menos 90, p95 de leitura até 800 ms e escrita até 1,5 s, segurança e reversão de implantação no CP4. Modificar as exigências do caderno depende do tutor.
+O guia previa publicação e operação com custo de até US$ 12 no CP3. A [revisão da S6](revisao-2026-11-15-s3.md#decisao-de-custo-zero) e o [ADR-009](../adr/ADR-009-plano-custo-zero.md) registram a meta adotada de US$ 0 no Plano Custo Zero. Para as etapas posteriores, seguem as metas de cobertura de pelo menos 80% do domínio e 60% global, Lighthouse de pelo menos 90, p95 de leitura até 800 ms e escrita até 1,5 s, segurança, classificação de bugs (zero críticos) e reversão de implantação no CP4 ([aceite do CP4](aceite-cp4-po.md)). Modificar as exigências do caderno depende do tutor.
 
 A [revisão histórica](revisao-2026-10-25-s2.md) conserva as dez issues e suas responsabilidades. Essas condições de planejamento não comprovam execução. A [rastreabilidade](rastreabilidade.md) apresenta o código consultado e as diferenças restantes.

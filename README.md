@@ -1,4 +1,21 @@
-# CarbonTrace: documentação do MVP
+<h1 align="center">CarbonTrace</h1>
+<p align="center"><strong>Documentação do MVP</strong><br>Inventário de emissões para redes de varejo e franquias</p>
+
+<p align="center">
+  <a href="https://github.com/AI-Lab-G5/documentacao/actions/workflows/docs.yml"><img src="https://github.com/AI-Lab-G5/documentacao/actions/workflows/docs.yml/badge.svg" alt="Validação e publicação da documentação"></a>
+  <a href="mkdocs.yml"><img src="https://img.shields.io/badge/MkDocs-Material-176447?logo=materialformkdocs&logoColor=white" alt="Material for MkDocs"></a>
+  <img src="https://img.shields.io/badge/AI%20Lab%20Makers-G5-263D39" alt="AI Lab Makers, grupo G5">
+</p>
+<p align="center"><a href="https://ai-lab-g5.github.io/documentacao/"><strong>Ler a documentação</strong></a> · <a href="docs/visao-de-produto.md">Visão do produto</a> · <a href="docs/backlog/rastreabilidade.md">Acompanhar entregas</a> · <a href="https://github.com/AI-Lab-G5/CarbonTrace">Código da aplicação</a></p>
+
+<img src="docs/assets/readme/inicio.png" width="100%" alt="Página inicial do CarbonTrace em desktop">
+
+<details>
+<summary>Ver a tela de entrada no celular</summary>
+<p align="center"><img src="docs/assets/readme/entrada.png" width="280" alt="Tela de entrada do CarbonTrace em um celular"></p>
+</details>
+
+## Sobre o produto
 
 O CarbonTrace é uma plataforma web em desenvolvimento para redes de varejo e franquias registrarem os consumos mensais de suas lojas e calcularem as emissões de gases de efeito estufa associadas a esses consumos. A proposta é reunir os dados das unidades, acompanhar o resultado da rede e permitir que cada número seja explicado a partir do consumo e do fator de emissão utilizados.
 
@@ -53,15 +70,20 @@ Todos os funcionários têm as mesmas permissões dentro da própria empresa. A 
 
 A inspeção do código encontrou cadastro e consulta de unidades, registro de consumos com cálculo, consulta de fatores versionados e uma consolidação de totais e mediana no backend. A interface é uma calculadora local e ainda não oferece o percurso integrado de login, cadastro e coleta. O [quadro de capacidades](docs/backlog/rastreabilidade.md) apresenta evidências e diferenças, inclusive sobrescrita de consumos e regras de arredondamento. O [ensaio do PO](docs/backlog/aceite-cp2-po.md) acrescenta resultados de execução local e as condições ainda necessárias para o aceite de J1 a J3.
 
-O planejamento acadêmico é conservado como histórico. Checkpoint é uma avaliação intermediária do ciclo, não uma descrição do que já foi entregue.
+As milestones do repositório CarbonTrace registram o calendário e o escopo previsto para cada sprint.
 
-| Marco de planejamento | Compromisso registrado |
-| --- | --- |
-| [Sprint 2: 19 a 25/10/2026](https://github.com/AI-Lab-G5/CarbonTrace/milestone/2) | Preparar cadastro de unidades e coleta mensal, com ambiente local. |
-| [Sprint 3: 26/10 a 01/11/2026](https://github.com/AI-Lab-G5/CarbonTrace/milestone/3) | Desenvolver cálculo versionado e reunir evidências das três primeiras jornadas. |
-| Demo Day: 05/12/2026 | Apresentar as cinco jornadas homologadas, incluindo PDF e CSV. |
+| Marco | Período em 2026 | Trabalho previsto |
+| --- | --- | --- |
+| [Sprint 1](https://github.com/AI-Lab-G5/CarbonTrace/milestone/1) | 04/10 a 18/10 | Definir o produto e a arquitetura e preparar a primeira integração entre interface e API. |
+| [Sprint 2 · CP2](https://github.com/AI-Lab-G5/CarbonTrace/milestone/2) | 19/10 a 02/11 | As dez issues do CP2 reúnem cadastro de unidades e fontes, coleta mensal e cálculo com fatores versionados (J1–J3). |
+| [Sprint 3 · CP3](https://github.com/AI-Lab-G5/CarbonTrace/milestone/3) | 02/11 a 16/11 | As issues #33 a #37 tratam da integração de J1–J4 em produção, do dashboard por região e mês e da validação do plano de custo zero. Demonstração em 15/11. |
+| [Sprint 4 · CP4 e Demo Day](https://github.com/AI-Lab-G5/CarbonTrace/milestone/4) | 16/11 a 08/12 | As issues #46 a #50 cobrem o aceite de J1–J5, o contrato v0.4.0, as revisões de consumo, o dashboard e as exportações PDF/CSV. A validação inclui Lighthouse, carga com k6, rollback e auditoria de custos. CP4 em **29/11**. |
 
-A revisão de 25/10 distribuiu o trabalho em dez issues, uma por integrante em cada sprint. Dashboard e exportações continuaram obrigatórios para o MVP, com planejamento nas semanas 5 a 8. Os responsáveis, as issues e as condições de avaliação estão na [revisão histórica](docs/backlog/revisao-2026-10-25-s2.md). Alterações nas exigências técnicas do curso dependem do tutor.
+**03/12 · Apresentação prévia (remota).** A equipe apresenta aos professores uma versão praticamente finalizada do projeto.
+
+**08/12 · Apresentação oficial.** A equipe apresenta o resultado final após concluir os pequenos detalhes e incorporar os ajustes sugeridos na prévia. O local e a programação serão divulgados posteriormente.
+
+Antes da consolidação na Sprint 2, a revisão de 25/10 distribuiu o trabalho em dez issues, uma por integrante em cada sprint. Dashboard e exportações continuaram obrigatórios para o MVP, com planejamento nas semanas 5 a 8. Os responsáveis, as issues e as condições de avaliação estão na [revisão histórica](docs/backlog/revisao-2026-10-25-s2.md). Alterações nas exigências técnicas do curso dependem do tutor.
 
 A infraestrutura prevista utiliza GCP e Firebase, com teto acumulado de US$ 50 no ciclo. A estimativa inicial de US$ 3 a US$ 8 ainda precisa de memória de cálculo. Os limites registrados são US$ 5 no CP2 e US$ 12 no CP3. Ao atingir US$ 40, a equipe deve revisar o consumo e desligar recursos não críticos para evitar ultrapassar o teto. Gastos exigem registros datados.
 

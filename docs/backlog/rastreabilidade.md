@@ -1,101 +1,88 @@
-# Matriz de rastreabilidade planejada
+# Matriz de rastreabilidade do MVP
 
-Este documento relaciona as capacidades previstas para o CarbonTrace ao código e aos testes encontrados na aplicação. Use-o para saber até onde o desenvolvimento chegou e quais diferenças ainda precisam de resolução. Os requisitos permanecem no [MoSCoW](MoSCoW.md) e as razões das escolhas estão nos [ADRs](../adr/README.md).
+Este documento relaciona as capacidades previstas no [MoSCoW](MoSCoW.md) ao código, aos testes automatizados e às validações em emulador e em produção observados no repositório [CarbonTrace](https://github.com/AI-Lab-G5/CarbonTrace). As razões das escolhas arquiteturais permanecem nos [ADRs](../adr/README.md), e o consolidado dos critérios do Checkpoint 4 consta no [aceite do CP4](aceite-cp4-po.md).
+
+**Revisão de referência inspecionada:** [`211ab60`](https://github.com/AI-Lab-G5/CarbonTrace/commit/211ab600bdd430ebc19cc0111b48d0018a4e0bee) (`main`, PR #52) e baseline de publicação verificada [`765edbf`](https://github.com/AI-Lab-G5/CarbonTrace/commit/765edbf) (PRs #41–#45, [run 45728384489](https://github.com/AI-Lab-G5/CarbonTrace/actions/runs/45728384489)), conforme relatório da [issue #37](https://github.com/AI-Lab-G5/CarbonTrace/issues/37).
 
 ## Referência da inspeção e significado das evidências
 
-É necessário distinguir quatro evidências:
+Distinguem-se quatro níveis de evidência:
 
-- **Código encontrado:** há uma implementação no arquivo indicado. Isso não demonstra funcionamento em execução.
-- **Teste existente:** há um caso automatizado que expressa uma expectativa. Isso não informa se passou nem se cobre o requisito inteiro.
-- **Teste executado:** exige resultado, comando, ambiente e versão identificados. Não foi produzido por esta inspeção.
-- **Jornada integrada verificada:** exige conferir o percurso da interface até a API e o banco, com retorno ao usuário. Não foi demonstrada por esta inspeção.
+- **Código encontrado:** implementação presente na revisão `211ab60` do CarbonTrace.
+- **Teste automatizado (unitário/componentes):** casos executados em CI/local com dublês ou `TestClient`.
+- **Validação em emuladores:** execução integrada contra Firebase Auth Emulator e Firestore Emulator reais (inclui `deny-all` e roteiro de J4).
+- **Validação na aplicação publicada:** verificação ponta a ponta na URL de produção (`https://carbontrace-c6fd6.web.app` + API no Render Free).
 
-Uma capacidade parcial no backend não significa que a jornada esteja disponível ao funcionário pela interface. Também não significa que todas as suas regras de aceite tenham sido atendidas.
+Capacidades parciais ou itens explicitamente listados como pendentes permanecem diferenciados do aceite integral.
 
 ## Capacidades encontradas
 
-| Capacidade prevista | Implementação encontrada | Integração com a interface | Evidência e parte restante |
+| Capacidade prevista | Implementação encontrada (`211ab60`) | Integração com a interface | Evidência e parte restante |
 | --- | --- | --- | --- |
-| J1: cadastrar e consultar lojas e vincular fontes | Backend cria, lista e consulta unidades. Consulta catálogo global e versões de fatores. | Não há telas de cadastro ou vínculo de fontes. | [Rotas de unidades][unidades] e [catálogo][fontes]. Faltam código de negócio com unicidade, vínculo de fontes por loja, edição e desativação previstos em CT-M01. |
-| J2: registrar consumos mensais válidos | API recebe loja, fonte, mês, quantidade e medida. Valida, calcula e grava o consumo. | A calculadora não registra consumos nessa API. | [Registro de consumos][consumos] e [modelos][modelos]. Faltam revisão, autoria, data e operações de correção e cancelamento conforme o backlog. |
-| J3: calcular com fator versionado | Converte MWh em kWh, usa Decimal e resolve versão de fator pela vigência. Guarda quantidade, conversão, versão, valor do fator e emissão. | O frontend calcula localmente com números JavaScript e fatores próprios. | [Motor][calculo], [seleção de fatores][fatores] e [persistência][persistencia]. O backend já separa regras de cálculo das rotas. O snapshot completo permanece planejado. |
-| J3: reproduzir resultado salvo | Rota de recálculo recupera o consumo salvo e a versão original do fator, refaz a conta e compara o resultado. | Não há consulta de origem ou recálculo pela interface. | [Rota de recálculo][consumos]. A referência ao fator antigo existe, mas não preserva um consumo anterior depois de sobrescrevê-lo. |
-| J4: consultar resultados da rede | Backend retorna total, mediana e totais por unidade para uma competência. Ordena as linhas por emissão. | Não há dashboard conectado a essa consulta. | [Consolidação][consolidado]. Faltam snapshot selecionável, configuração de coleta esperada, pendências e alertas com elegibilidade e limites de CT-M12. |
-| J5: exportar PDF e CSV | Não foram encontradas rotas de relatórios nos routers incluídos na aplicação. | Não há exportação. | [Montagem da API][main] e [interface][app]. Implementação da jornada permanece pendente. |
-| Identidade e autorização | Backend verifica token Firebase e exige `tenant_id` e `papel=funcionario`. Consultas são organizadas por empresa. | Não há fluxo de login na interface inspecionada. | [Autorização][auth] e [acesso ao banco][db]. Validação real de tokens e isolamento em execução ainda exigem evidências. As Rules divergem do bloqueio direto previsto. |
-| Ambiente e verificações | Há Compose, seed, emuladores e workflow com lint de API, lint e testes do backend e lint e build do frontend. | A interface consulta `/health`, enquanto o backend registra `/healthz` e `/readyz`. | [Compose][compose], [workflow da aplicação][ci] e [consulta de disponibilidade][status]. Não foi verificada a inicialização integrada nem o resultado das verificações. |
+| **J1: cadastrar empresas, lojas e fontes** | Backend cria empresa com código único e HTTP 409 ([`empresas`][empresas]); cria, lista e consulta unidades com autoria (`criado_por_uid`/`criado_em`); consulta catálogo `v1`/`v2` ([`unidades`][unidades], [`fontes`][fontes]). | Fluxo completo em [Unidades][front-unidades] e [onboarding][onboarding-router] (cadastro, convite, vínculo, listagem e consulta). | **Validado em produção (#37):** cadastro de lojas, persistência após recarga/novo login e isolamento entre duas empresas. **Faltam (CT-M01):** código único por unidade, vínculo/desativação de fontes por loja e edição/desativação de loja. |
+| **J2: registrar consumos mensais válidos** | `PUT /v1/consumos` valida competência (`2025-01..atual`), decimal textual (recusa `float`), negativo, não finito, medida compatível e teto após conversão; preserva `criado_por_uid`/`criado_em` e atualiza `atualizado_por_uid`/`atualizado_em` ([`consumos`][consumos], [`autoria`][autoria]). | Fluxo em [Consumos][front-consumos] com seleção de loja/mês, catálogo vigente, rascunho local e feedback de validação por campo. | **Validado em produção (#37):** consumo negativo rejeitado pela interface sem gravar; gravação e consulta funcionando. **Faltam (CT-M03/CT-M07/CT-M11):** histórico por revisões (hoje sobrescreve por chave natural), janela `Idempotency-Key` de 24 h e cancelamento lógico. |
+| **J3: calcular e reproduzir com fator versionado** | Converte MWh→kWh, aplica `Decimal` + `ROUND_HALF_EVEN` (3 casas) sobre fatores `v1` (`2025-01+`) e `v2` (`2026-01+`, status `preliminar`), grava valores como texto e recalcula com fator original em `POST /v1/consumos/{id}/recalculo` ([`calculo`][calculo], [`fatores`][fatores], [`persistencia`][persistencia]). | Tela de resultado exibindo quantidade original, conversão, fator, versão, status `preliminar` e botão de conferência de recálculo. | **Validado em produção (#37):** `100 kWh → 4,260 kg CO₂e` (v2) e `1 L de diesel → 2,600 kg CO₂e`, com gravação e consulta. Reprodução de `v1` após `v2` validada em E2E local e testes automatizados. **Falta:** metadados completos de snapshot histórico de correções/cancelamentos. |
+| **J4: consolidar rede, snapshots e mediana** | Rotas `/v1/snapshots` (`POST` único de escrita com impressão digital SHA-256 anti-duplicação), `/v1/snapshots/{id}`, `/unidades` (paginação `20/100` e filtro por região), `/comparacao` (`mediana`, `abs(desvio) > 50%` sem arredondamento prévio, `< 3` elegíveis, mediana zero) e `/v1/agregados` ([`snapshots`][snapshots], [`agregacao`][agregacao]). | Dashboard J4 ainda **não integrado** na interface pública (dependente da [issue #36](https://github.com/AI-Lab-G5/CarbonTrace/issues/36)). | **Validado nos emuladores (#37):** [`validar_j4_emulador.py`][validar-j4] aprovou 3 unidades, 2 regiões, 2 meses (`100/100/200`, total `400`, regiões `200/200`, mediana `100`), paginação, filtros, limites, frações decimais, snapshots preservados, reenvio sem duplicação, mediana zero, `< 3` elegíveis e `±50%` vs `±50,001%`. **Faltam:** UI pública (`#36`), mapeamento UF → Macrorregião IBGE e conceito de "fonte esperada" por unidade. |
+| **J5: exportar PDF e CSV** | Não foram encontradas rotas de geração de PDF/CSV na API inspecionada (`211ab60`). | Sem tela ou ação de exportação na interface. | Permanece como entrega **Must** congelada para conclusão até o Demo Day (`08/12/2026`), conforme [CT-M10](MoSCoW.md#ct-m10-pdfcsv-j5). |
+| **Identidade, autorização e Rules** | Verificação de ID token Firebase exigindo `tenant_id` e `papel=funcionario` ([`auth`][auth]); Firestore sob `deny-all` puro ([`rules`][rules]); isolamento de coleções por `/tenants/{tenantId}/` ([`db`][db]). | Fluxo completo de cadastro, verificação de e-mail, login, vínculo por convite e troca/isolamento de sessão ([`app`][app]). | **Validado em produção (#37):** token ausente/inválido → `401`; acesso direto ao Firestore sem credenciais → `403`; acesso cross-tenant (empresa B em unidade A) → `404`; contas de duas empresas isoladas. **Faltam em produção:** testes públicos de token expirado, papel não permitido e isolamento público de snapshots/agregados. |
+| **Deploy, observabilidade, smokes e CI/CD** | Pipeline [CI][ci] com lint OpenAPI, `ruff`, `pytest`, lint/testes/build do frontend, `deny-all` nos emuladores (9 casos) e `gitleaks`; deploy automático pós-merge na `main` para Firebase Hosting (Spark) e Render Free com smokes de commit e saúde; `/healthz` e `/readyz` ([`health`][health]); logs JSON estruturados ([`observabilidade`][observabilidade]); timeout de *cold start* ajustado para `90 s` ([`status`][status], [`api`][api]). | Indicador de status consulta `/healthz` e `/readyz`, tolerando até `90 s` de inicialização da API com opção de nova tentativa. | **Validado (#37 e PR #52):** CI/deploys/smokes verdes em `765edbf` ([run 45728384489](https://github.com/AI-Lab-G5/CarbonTrace/actions/runs/45728384489)), UptimeRobot ativo com e-mail recebido e logs JSON correlacionados por `requestId`. **Limitações/pendências:** canais de preview exibem *"homologação indisponível"* por ausência de ambiente separado ([`prepare-hosting`][prepare-hosting]); faltam medição real de *cold start* após PR #52, simulação controlada de indisponibilidade, medições locais de carga/latência, índices/runbook de rollback (`#34`) e FinOps/aprovação do professor (CA-02). |
 
-O frontend encontrado em [App.tsx][app] apresenta uma calculadora de energia, combustível e resíduos, além da consulta de disponibilidade da API. Os [fatores locais e o cálculo][front-calculo] usam `parseFloat` e incluem resíduos, fonte excluída do MVP. Essa interface não representa as quatro fontes nem o motor versionado previsto para o produto.
+## Regras homologadas (CA-01) e divergências remanescentes
 
-## Divergências entre as regras e o código
+Com a homologação do **CA-01 (CP4)** no [MoSCoW](MoSCoW.md#regras-homologadas-do-produto-ca-01-cp4), os pontos anteriormente pendentes de **tetos de consumo**, **faixa de competência (`2025-01..atual`)** e **arredondamento por lançamento (3 casas `ROUND_HALF_EVEN` com soma exata de parcelas arredondadas)** foram oficializados e alinhados entre documentação e aplicação. Também foram eliminadas da lista de divergências as pendências já resolvidas no código: Rules `deny-all` puras, sondas `/healthz` e `/readyz`, integração de J1–J3 na `main`, autoria `criado_por_uid`/`criado_em`, paginação `20/100` em snapshots e limiar estrito de `abs(desvio) > 50%`.
 
-As diferenças abaixo precisam de resolução explícita pela equipe. A revisão documental não altera as regras aprovadas nem adapta o código para escondê-las.
+Permanecem registradas com transparência apenas as **divergências reais ainda abertas** entre o código em `211ab60` e o contrato planejado do MVP:
 
-| Assunto | Comportamento previsto | Comportamento encontrado |
+| Assunto | Regra / contrato previsto | Comportamento atual em `211ab60` | Encaminhamento |
+| --- | --- | --- | --- |
+| **Região na consolidação (CA-01)** | Agrupar por **Macrorregião IBGE via UF** (`Norte`, `Nordeste`, `Centro-Oeste`, `Sudeste`, `Sul`), com marcador `--` se UF ausente. | [`snapshots.py`][snapshots] e [`agregacao.py`][agregacao] agrupam diretamente pelo campo `uf` da unidade (`"DF"`, `"GO"`, etc.). | Implementar tabela/mapeamento UF → Macrorregião IBGE no montador de `Lancamento` (`#34`/`#35`), preservando igualdade exata dos totais. |
+| **Elegibilidade completa em J4** | Unidade ativa, com pelo menos uma fonte esperada e coleta completa no snapshot ([CT-M12](MoSCoW.md#ct-m12-ranking-e-mediana-novo-j4)). | Elegibilidade atual considera `unidade_ativa` e `fontes_lancadas > 0`, pois `Unidade` ainda não possui fontes esperadas vinculadas. | Depende do vínculo de fontes por unidade (`#34`/`#35`). Limitação registrada no `ADR-010` do CarbonTrace. |
+| **Duplicidade, revisões e cancelamento** | Nova entrada duplicada retorna `409`; correção cria revisão com motivo; cancelamento lógico reserva chave; `Idempotency-Key` de 24 h ([CT-M03](MoSCoW.md#ct-m03-coleta-validada-j2), [CT-M07](MoSCoW.md#ct-m07-correcao-retroativa-j2j3), [CT-M11](MoSCoW.md#ct-m11-cancelamento-logico-novo-j2)). | `PUT /v1/consumos` usa chave natural `(unidade_id, competencia, fonte_id)` com `set`, preservando apenas `criado_por_uid`/`criado_em` e sobrescrevendo o valor vigente. | Evoluir modelo de revisões e cancelamento lógico antes da homologação final de J2/J5. |
+| **Cadastro, edição e desativação de loja** | Loja com código único na empresa (`409`), edição, vínculo de fontes e desativação preservando histórico ([CT-M01](MoSCoW.md#ct-m01-unidades-e-fontes-j1)). | Código único existe em [`Empresa`][empresas] (`POST /v1/empresas`); `Unidade` exige `nome`, `cidade` e `uf`, gera ID e não possui edição, desativação ou vínculo de fontes. | Completar operações pendentes de CT-M01 conforme capacidade do escopo Must congelado. |
+| **Rotas e paginação legada (CP2)** | Contrato planejado em inglês (`/facilities`, `/records`, `/calculations`), paginação `20/100` (`nextCursor`). | Rotas em português (`/unidades`, `/consumos`, `/fontes`, `/snapshots`, `/agregados`). Snapshots já usam `20/100`; listas `/unidades` e `/consumos` ainda usam `50/200` com `proximo_cursor`. | Alinhar guia/OpenAPI ao contrato efetivo da aplicação ou ajustar limites de paginação das listas CP2. |
+| **Status de fatores e carga** | Status `preliminary` / `verified` no contrato planejado; carga protegendo imutabilidade. | Catálogo usa `preliminar`, `vigente`, `substituido`; [`seed.py`][seed] usa `set`, porém é bloqueado fora do emulador (`FIRESTORE_EMULATOR_HOST`). | Conferir referências oficiais antes de marcar fatores como vigentes/verificados e manter carga controlada. |
+| **Exportação PDF/CSV (J5)** | Exportação síncrona a partir do mesmo snapshot ([CT-M10](MoSCoW.md#ct-m10-pdfcsv-j5)). | Não implementado até `211ab60`. | Entrega obrigatória Must até `08/12/2026` (escopo congelado no CP4). |
+
+## Testes disponíveis e cobertura observada
+
+| Conjunto de verificação | Evidência observada | Limite da evidência |
 | --- | --- | --- |
-| Duplicidade e correção | Nova entrada duplicada retorna 409. Corrigir cria revisão com motivo, autor e data. | `PUT /v1/consumos` deriva o ID de loja, mês e fonte e grava com `set`. Outro valor substitui o anterior. Há testes que esperam essa sobrescrita. |
-| Registro histórico | Manter revisões e snapshots, incluindo autoria, datas, metodologia e configuração de fontes esperadas. | O documento de consumo guarda quantidade, conversão, fator e resultado, mas não contém os registros históricos e metadados completos previstos. |
-| Arredondamento | Somar emissões exatas e usar três casas apenas na apresentação. | O motor arredonda a emissão de cada consumo para três casas e soma esses resultados já arredondados. |
-| Acesso direto ao Firestore | Negar acesso direto de clientes anônimos e autenticados, com operações pela API. | As [Rules][rules] permitem leitura pública de fatores, leitura dos dados da própria empresa por autenticados e escrita pelo papel `funcionario`. |
-| Operações da API | Contrato planejado usa recursos como `/facilities`, `/records` e `/calculations`. | A API usa `/unidades`, `/consumos`, `/fontes` e `/consolidado`, com métodos e formatos diferentes. A versão `0.2.0` comum aos documentos não comprova equivalência. |
-| Cadastro da loja | Código e nome, com código único na empresa. | O modelo exige nome, cidade e UF e gera ID. Não há o código de negócio previsto nem sua verificação de unicidade. |
-| Paginação | Padrão 20 e máximo 100, com `nextCursor`. | As listas de unidades e consumos usam padrão 50 e máximo 200, com `proximo_cursor`. |
-| Competência | Formato `AAAA-MM` com mês válido, sem faixa adicional aprovada no backlog. | O validador aceita a partir de `2025-01` até o mês corrente. É uma restrição adicional de implementação. |
-| Quantidades e fatores | Texto decimal no contrato. Fator com status `preliminary` ou `verified`. | Quantidade aceita texto ou inteiro JSON e rejeita float. Fatores usam `preliminar`, `vigente` e `substituido`. |
-| Teto de consumo | Valor por fonte e medida a confirmar por TL e Backend, com aceite de negócio. | O catálogo define 1.000.000 kWh, 200.000 L de diesel, 100.000 L de gasolina e 50.000 kg de GLP. São valores do código, não aprovação documental da regra. |
-| Imutabilidade dos fatores | Procedimento de carga valida campos e preserva versões existentes. | O [seed][seed] grava as versões com `set`, permitindo substituir um documento com o mesmo ID. A alegação de imutabilidade exige proteção e teste adicionais. |
-| Disponibilidade na interface | Consultar a sonda exposta pelo backend. | A interface chama `/api/health`; o backend define `/healthz` e `/readyz`. O proxy configurado remove `/api`, sem mapear `/health` para `/healthz`. |
+| **Backend (`pytest` + `ruff`)** | Relatório da `#37` em `765edbf`: **Ruff aprovado e 320 testes aprovados** (domínio de cálculo, números, competência, agregação, API unidades/consumos/empresas/snapshots, autorização, isolamento, paginação, convites, saúde e observabilidade). | Parte dos testes unitários substitui verificação de token e usa dublê de Firestore (`duble_firestore.py`); a validação real com emuladores ocorre nos jobs dedicados e scripts abaixo. |
+| **Emuladores J4 ([`validar_j4_emulador.py`][validar-j4])** | Roteiro integrado concluído com Auth + Firestore Emulator reais: `100/100/200`, total `400`, regiões `200/200`, mediana `100`, paginação, filtros, limites, frações decimais, snapshots anteriores preservados, reenvio sem duplicação, mediana zero, `< 3` elegíveis e `±50%` vs `±50,001%`. | Usa agrupamento atual por UF (`DF`/`GO`), ainda pendente da conversão para Macrorregião IBGE. |
+| **Security Rules (`qa/test_deny_all.py`)** | 9 casos executados no CI contra emuladores reais (anônimo, autenticado, outro tenant, `/fatores`, Admin SDK e API) + bloqueio `403` confirmado em produção sem credenciais. | Não substitui testes públicos de token expirado e papel não permitido na API publicada. |
+| **Frontend (`npm test` + E2E)** | Executado localmente na revisão `211ab60`: **2 testes decimais + 55 testes Vitest aprovados** (inclui `api-status.spec.tsx` e `api.spec.ts` com tolerância de `90 s` a *cold start*); E2E `real.spec.ts` documentado para J1–J3 com emuladores. | Vitest usa dublês de HTTP/Firebase; a interface de J4 ainda não está integrada (`#36`). |
+| **Produção (`765edbf` / `#37`)** | Login, verificação de e-mail, convite, lojas com recarga, rejeição de negativo, `100 kWh → 4,260 kg CO₂e`, `1 L diesel → 2,600 kg CO₂e`, isolamento entre empresas, `401` sem token/inválido, `403` Firestore direto, `404` cross-tenant, `/healthz`, `/readyz`, UptimeRobot e logs JSON por `requestId`. | Pendentes na URL pública: dashboard J4 (`#36`), *cold start* medido após aumento do timeout (`0ac679d`), token expirado, papel não permitido, isolamento público de snapshots/agregados e indisponibilidade controlada. |
 
-As evidências principais das diferenças estão em [consumos][consumos], [persistência][persistencia], [cálculo][calculo], [paginação][paginacao], [competência][competencia], [modelos][modelos] e [fatores de exemplo][catalogo]. Os exemplos e chamadas do [guia da API](../api/README.md) se referem ao contrato planejado, não são instruções de compatibilidade com essas rotas implementadas.
+## Estado de CA-01, CA-02, CA-03 e continuidade do aceite (CP4)
 
-## Testes disponíveis e evidências necessárias
+- **CA-01 (Homologação de regras e congelamento Must):** concluído em [MoSCoW](MoSCoW.md#regras-homologadas-do-produto-ca-01-cp4) e nesta matriz, com congelamento do escopo Must após o CP4.
+- **CA-02 (Plano Custo Zero e Backup Spark):** exceções técnicas implantadas e detalhadas no [ADR-009](../adr/ADR-009-plano-custo-zero.md); permanece **pendente de vinculação formal** da confirmação do professor e da decisão sobre backup/exportação manual no Spark.
+- **CA-03 (Classificação de bugs e zero críticos):** revisão de `docs/bugs/BUG-001.md` a `BUG-006.md` no repositório [CarbonTrace](https://github.com/AI-Lab-G5/CarbonTrace/tree/main/docs/bugs) atualizada com **0 bugs críticos ou altos abertos** na versão candidata `211ab60`.
+- **Acompanhamento consolidado:** ver [aceite do CP4](aceite-cp4-po.md) e a matriz detalhada do QA em [`docs/rastreabilidade.md`](https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/docs/rastreabilidade.md) no repositório da aplicação.
 
-| Conjunto de testes encontrado | O que os arquivos exercitam | Limite da evidência |
-| --- | --- | --- |
-| [Domínio de cálculo][test-calculo] | Conversão, zero, negativo, teto, arredondamento e reprodução com fator original. | Expressa a política do código, inclusive arredondamento por lançamento, que difere do requisito. |
-| [Fluxo de consumos][test-consumos] | Registro por HTTP, conversão, fatores por vigência, sobrescrita e consolidação. | Usa banco em memória e autorização substituída. Sobrescrever é a expectativa de alguns casos, não a regra do backlog. |
-| [Validação][test-validacao] | Tipos, formatos, competência, medidas e campos obrigatórios. | A aceitação de inteiros e a faixa de datas refletem escolhas do código. |
-| [Autorização][test-auth] e [isolamento][test-isolamento] | Negação por identidade e tentativas entre empresas. | A verificação real do token é substituída nos testes. Não comprova Rules ou integração com Firebase Auth. |
-| [Paginação][test-paginacao] | Limites e percurso por cursor. | Os limites testados são os da implementação. |
-
-As [fixtures][fixtures] substituem a verificação do token por personas de teste e o Firestore por um dublê em memória nos casos marcados. Isso permite verificar a lógica da aplicação, mas não substitui testes com emuladores de Auth e Firestore para token, Rules, índices e comportamento real do banco.
-
-Para registrar execução, QA deve ligar cada critério a teste, comando, ambiente, versão, resultado esperado e observado, PR e CI. O relatório deve distinguir aprovados, reprovados, pulados e não executados. O PO confere os resultados de negócio, sem substituir a elaboração técnica do QA. O [registro de conferência do CP2](aceite-cp2-po.md) contém o resultado da suíte existente, a consulta a PR e CI e as provas de QA ainda ausentes.
-
-## Continuidade do planejamento e do aceite
-
-A [revisão da S3](revisao-2026-10-25-s2.md) conserva distribuição de responsáveis e consolidação de issues. O recorte do CP2 não elimina os critérios restantes do MVP. Seu aceite histórico exigia interface, API e emuladores integrados, evidências de autorização, testes de fronteira e gasto até US$ 5.
-
-O plano prevê os arquivos `docs/rastreabilidade.md`, `docs/relatorio-testes-v1.md` e registros `docs/bugs/BUG-xxx.md` no repositório da aplicação. Eles não foram encontrados entre os arquivos inspecionados. Esta matriz de capacidades não é um relatório de testes executados. A [revisão S4](revisao-2026-11-01-s2.md) foi registrada em 01/11. A demonstração pessoal completa, a confirmação das regras e a vinculação dos comprovantes de custos continuam identificadas no [registro de aceite](aceite-cp2-po.md). O CA-04 de custos foi preservado como concluído conforme a issue do PO, sem inventar medição nesta inspeção.
-
-Ao atualizar este acompanhamento, registrar a revisão consultada e alterar cada capacidade somente com evidência correspondente. A descrição duradoura do produto permanece na visão e no backlog, evitando repetir um estado de sprint em todos os documentos.
-
-[unidades]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/app/routers/unidades.py
-[fontes]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/app/routers/fontes.py
-[consumos]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/app/routers/consumos.py
-[modelos]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/app/models.py
-[calculo]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/app/dominio/calculo.py
-[fatores]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/app/services/fatores.py
-[persistencia]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/app/services/persistencia.py
-[consolidado]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/app/routers/consolidado.py
-[main]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/app/main.py
-[app]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/frontend/src/App.tsx
-[auth]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/app/auth.py
-[db]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/app/db.py
-[compose]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/docker-compose.yml
-[ci]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/.github/workflows/ci.yml
-[status]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/frontend/src/components/ApiStatus.tsx
-[front-calculo]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/frontend/src/utils/calculo.ts
-[rules]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/firebase/firestore.rules
-[paginacao]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/app/services/paginacao.py
-[competencia]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/app/dominio/competencia.py
-[catalogo]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/docs/dados/fatores-v2.json
-[seed]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/scripts/seed.py
-[test-calculo]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/tests/test_dominio_calculo.py
-[test-consumos]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/tests/test_api_consumos.py
-[test-validacao]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/tests/test_api_validacao.py
-[test-auth]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/tests/test_autorizacao.py
-[test-isolamento]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/tests/test_isolamento_tenant.py
-[test-paginacao]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/tests/test_api_paginacao.py
-[fixtures]: https://github.com/AI-Lab-G5/CarbonTrace/blob/e6603a7217f7097c6e3ad03e161c0966aeb15541/backend/tests/conftest.py
+[unidades]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/routers/unidades.py
+[fontes]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/routers/fontes.py
+[consumos]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/routers/consumos.py
+[empresas]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/routers/empresas.py
+[onboarding-router]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/routers/onboarding.py
+[snapshots]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/routers/snapshots.py
+[health]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/routers/health.py
+[calculo]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/dominio/calculo.py
+[agregacao]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/dominio/agregacao.py
+[competencia]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/dominio/competencia.py
+[fatores]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/services/fatores.py
+[persistencia]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/services/persistencia.py
+[autoria]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/services/autoria.py
+[auth]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/auth.py
+[db]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/db.py
+[observabilidade]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/app/observabilidade.py
+[app]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/frontend/src/App.tsx
+[front-unidades]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/frontend/src/pages/UnidadesPage.tsx
+[front-consumos]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/frontend/src/pages/ConsumosPage.tsx
+[status]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/frontend/src/components/ApiStatus.tsx
+[api]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/frontend/src/api.ts
+[ci]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/.github/workflows/ci.yml
+[prepare-hosting]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/.github/scripts/prepare-hosting.mjs
+[rules]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/firebase/firestore.rules
+[seed]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/scripts/seed.py
+[validar-j4]: https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/backend/scripts/validar_j4_emulador.py

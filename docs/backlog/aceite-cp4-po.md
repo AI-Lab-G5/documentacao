@@ -1,0 +1,33 @@
+# Aceite e consolidação do CP4 — CarbonTrace
+
+**Data de referência:** 29/11/2026 (America/Sao_Paulo)
+**Base técnica avaliada:** relatório da [issue #37](https://github.com/AI-Lab-G5/CarbonTrace/issues/37) (PRs #41–#45, commit [`765edbf`](https://github.com/AI-Lab-G5/CarbonTrace/commit/765edbf), [CI/deploys/smokes aprovados](https://github.com/AI-Lab-G5/CarbonTrace/actions/runs/45728384489)) e revisão atual [`211ab60`](https://github.com/AI-Lab-G5/CarbonTrace/commit/211ab600bdd430ebc19cc0111b48d0018a4e0bee) (PR #52 / PR #51) na branch `main` de `AI-Lab-G5/CarbonTrace`.
+**Produção publicada:** <https://carbontrace-c6fd6.web.app> (Firebase Hosting Spark) · <https://carbontrace-api-tyn2.onrender.com> (Render Free)
+
+## Resumo do estado entregue (#37 e PR #52)
+
+- **Pipeline e publicação automática:** lint OpenAPI, `ruff` + `pytest` (**Ruff aprovado e 320 testes aprovados** no relatório em `765edbf`), lint/testes/build do frontend (**2 testes decimais + 55 Vitest aprovados** em `211ab60`), `deny-all` nos emuladores (9 casos) e `gitleaks`. Merge na `main` publica automaticamente Hosting e Render com smokes de versão (`version.json` e `/healthz` commit + `/readyz`).
+- **Segurança, credenciais e observabilidade:** credenciais separadas para deploy e API (`Usuário do Cloud Datastore` + permissões específicas de consulta/atualização de usuários no Firebase Auth), `/healthz` e `/readyz` monitorados pelo **UptimeRobot** com e-mail de teste recebido, e logs JSON (`gravidade`, `requestId`, `rota`, `status`, `latenciaMs`, `tenantId`) correlacionados por `requestId`. Catálogo `v2` importado com status `preliminar`.
+- **Validações em produção (`765edbf`):** cadastro, verificação de e-mail, login, convite e vínculo com empresa; cadastro de lojas com persistência após recarga e novo login; consumo negativo rejeitado pela interface; `100 kWh → 4,260 kg CO₂e` e `1 L de diesel → 2,600 kg CO₂e` gravados e consultados; isolamento visual entre contas de duas empresas; token ausente/inválido retornando `401`; leitura direta do Firestore sem credenciais retornando `403`; acesso da empresa B à unidade da A retornando `404`.
+- **Validações de J4 nos emuladores (`765edbf`):** 3 unidades, 2 regiões, 2 meses (`100/100/200`, total `400`, regiões `200/200`, mediana `100`), paginação, filtros, limites, frações decimais, independência entre meses, isolamento entre empresas, preservação de snapshots anteriores, reenvio sem duplicação, mediana zero, `< 3` elegíveis e limiar estrito de alerta (`±50%` exato não alerta; `±50,001%` alerta).
+- **Correções pós-`765edbf` já em `main` (`211ab60`):** timeout do frontend para *cold start* da API ampliado de `8 s` / `15 s` para **`90 s`** (PR #51 / #52, commit `0ac679d`), com testes automatizados em `api-status.spec.tsx` e `api.spec.ts`.
+- **Limitação registrada de preview:** os canais atuais de preview exibem *"homologação indisponível"* por ausência de projeto Firebase e API separados de homologação ([`prepare-hosting.mjs`](https://github.com/AI-Lab-G5/CarbonTrace/blob/211ab600bdd430ebc19cc0111b48d0018a4e0bee/.github/scripts/prepare-hosting.mjs)).
+
+## Situação dos critérios de aceite (CA-01 a CA-03)
+
+| Critério | Situação | Evidência e artefatos | Pendências explícitas |
+| --- | --- | --- | --- |
+| **CA-01 — Homologação de regras e congelamento de escopo (Dias 1–2)** | **Concluído na documentação** | [MoSCoW](MoSCoW.md#regras-homologadas-do-produto-ca-01-cp4), [Rastreabilidade](rastreabilidade.md) e [ADR-007](../adr/ADR-007-arimetica-decimal.md) atualizados oficializando: tetos (`1.000.000 kWh`, `200.000 L` diesel, `100.000 L` gasolina, `50.000 kg` GLP após conversão), competência (`2025-01..atual`), arredondamento (`ROUND_HALF_EVEN` em 3 casas por lançamento + soma sem rearredondar; alerta `abs(desvio) > 50%` pré-arredondamento visual), região (**Macrorregião IBGE via UF**) e **congelamento do escopo Must do MVP após o CP4**. | No código candidato (`211ab60`), `snapshots.py` ainda agrupa diretamente por `uf`, aguardando implementação do mapeamento UF → Macrorregião IBGE (`#34`/`#35`). |
+| **CA-02 — Acordo explícito do Plano Custo Zero e Backup Spark (Dias 1–2)** | **Parcial / Pendente de confirmação do professor** | [ADR-009](../adr/ADR-009-plano-custo-zero.md) atualizado com as exceções implantadas e validadas (`Firebase Spark + Render Free + UptimeRobot/logs JSON + credencial protegida`), limitação de preview e análise da restrição de backup/exportação no Spark. | **Pendência explícita:** falta vincular o comprovante da solicitação e a confirmação formal do professor sobre as exceções do Plano Custo Zero e a decisão sobre backup/exportação manual do Firestore no Spark (issues [#33](https://github.com/AI-Lab-G5/CarbonTrace/issues/33), [#34](https://github.com/AI-Lab-G5/CarbonTrace/issues/34), [#37](https://github.com/AI-Lab-G5/CarbonTrace/issues/37)). |
+| **CA-03 — Classificação de bugs e zero críticos (Dias 2–4)** | **Concluído** | Revisão de `docs/bugs/BUG-001.md` a `BUG-006.md` e índice `docs/bugs/README.md` no repositório `AI-Lab-G5/CarbonTrace`: `BUG-001` e `BUG-002` fechados com evidência da integração na `main`; `BUG-003` a `BUG-006` fechados/resolvidos; defeitos de inicialização Admin SDK, limiar `±50%` e timeout de *cold start* corrigidos em `59b150d` e `0ac679d`. **0 bugs críticos ou altos abertos** na versão candidata `211ab60`. | Nenhuma falha crítica aberta. Itens não concluídos da `#37` permanecem classificados como escopo/entregas operacionais pendentes abaixo. |
+
+## Pendências remanescentes para fechamento da issue #37 e Demo Day
+
+Conforme o relatório técnico da `#37` e o estado atual em `211ab60`, seguem abertos para encerramento da issue e preparação do Demo Day (`08/12/2026`):
+
+1. **Dashboard J4 integrado e validado na interface pública**, dependente da [issue #36](https://github.com/AI-Lab-G5/CarbonTrace/issues/36) (e alinhamento de Macrorregião IBGE via UF `#34`/`#35`).
+2. **Medição real de *cold start* e recuperação da interface em produção** (timeout já ampliado de `8 s` para `90 s` no PR #52 `211ab60`, restando medir o comportamento real pós-hibernação).
+3. **Testes públicos adicionais:** token expirado, papel não permitido e isolamento público de snapshots/agregados.
+4. **Confiabilidade e desempenho:** simulação controlada de indisponibilidade, medições locais de carga/latência, índices/configuração versionada, runbook de rollback e decisões/aprovações com a `#34` e o PO.
+5. **Consolidação final:** relatórios de QA, rastreabilidade da aplicação, evidências FinOps atualizadas (prints de Spark e Render Free) e aceite final.
+6. **J5 (PDF/CSV — `CT-M10`):** entrega Must congelada para conclusão até `08/12/2026`.

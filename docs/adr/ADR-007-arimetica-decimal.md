@@ -4,7 +4,7 @@ Este registro explica como calcular emissões e totais sem perder precisão e co
 
 ## Status
 
-Registro original proposto em 16/10/2026, atribuído ao Tech Lead do Grupo 05. Revisado em 23/10, de acordo com o [ADR-008](ADR-008-recorte-crud.md). A regra substitui a proposta anterior de `ROUND_HALF_UP`. O arredondamento por lançamento encontrado no código diverge da regra abaixo, conforme a [rastreabilidade](../backlog/rastreabilidade.md).
+Registro original proposto em 16/10/2026, atribuído ao Tech Lead do Grupo 05, e revisado em 23/10 de acordo com o [ADR-008](ADR-008-recorte-crud.md). **Homologado no CA-01 do CP4 (29/11/2026):** a política vigente adotada e validada no código (ver `ADR-009` do CarbonTrace e [MoSCoW](../backlog/MoSCoW.md#regras-homologadas-do-produto-ca-01-cp4)) arredonda cada lançamento para três casas decimais com `ROUND_HALF_EVEN` no cálculo e soma os valores já arredondados na consolidação, eliminando a divergência anterior registrada na [rastreabilidade](../backlog/rastreabilidade.md).
 
 ## Contexto
 
@@ -18,18 +18,16 @@ Usar `decimal.Decimal` no domínio, construído a partir de texto decimal. JSON 
 
 Dimensionar a precisão para os operandos e o volume de soma, com pelo menos 28 dígitos significativos. Rejeitar valores além da precisão suportada, sem arredondamento intermediário silencioso. Consumo negativo, NaN e infinito são inválidos. Zero explicitamente informado é válido.
 
-Para eletricidade, converter MWh para kWh multiplicando por 1.000. As demais medidas são L para diesel e gasolina e kg para GLP. Primeiro converter a quantidade, depois multiplicar pelo fator e somar os resultados exatos. Arredondar somente a apresentação, em três casas decimais com `ROUND_HALF_EVEN`.
+Para eletricidade, converter MWh para kWh multiplicando por 1.000. As demais medidas são L para diesel e gasolina e kg para GLP. Primeiro converter a quantidade, validar o teto homologado na unidade-base, multiplicar pelo fator e arredondar a emissão do lançamento em três casas decimais com `ROUND_HALF_EVEN`. Na consolidação, somar as emissões já arredondadas (escala fixa de três casas) sem rearredondar na agregação, garantindo que o total da rede seja exatamente igual à soma por unidade, por região e por escopo, sem diferença visual entre parcelas e total.
 
-Essa regra escolhe o vizinho com último dígito par quando há empate exato: `1.2345` apresenta `1.234`, enquanto `1.2355` apresenta `1.236`. A regra não escolhe sempre o mesmo lado nos empates. A política e a metodologia devem estar identificadas no snapshot para preservar a interpretação histórica.
+Essa regra escolhe o vizinho com último dígito par quando há empate exato: `1.2345` apresenta `1.234`, enquanto `1.2355` apresenta `1.236`. Na prática, com o fator `0.0385`, `1 kWh` resulta em `0.038` e `3 kWh` resulta em `0.116`. A política e a metodologia devem estar identificadas no snapshot para preservar a interpretação histórica.
 
-Um exemplo sintético mostra por que a apresentação exige explicação. Duas lojas têm emissões exatas de `0.1234` e `0.2344` kgCO2e. O total exato é `0.3578`. Com três casas, as parcelas aparecem como `0.123` e `0.234`, cuja soma visual é `0.357`. O total aparece como `0.358`. Informar a diferença de arredondamento de `0.001` sem alterar os valores exatos.
-
-Comparar desvios maiores que 50% da mediana antes do arredondamento visual, para não mudar a classificação de uma unidade por efeito de exibição.
+Comparar desvios maiores que 50% da mediana (`abs(desvio) > 50%`) antes do arredondamento visual de duas casas do percentual (`±50%` exato não gera alerta; desvios acima de 50%, como `±50,001%`, geram alerta), evitando que o arredondamento de leitura altere a classificação de uma unidade.
 
 Alternativas descartadas:
 
 - **Float ou double para valores do domínio:** podem introduzir aproximações binárias incompatíveis com os critérios de igualdade exata.
-- **Arredondar cada emissão antes de somar:** perde o valor exato e pode mudar o total em relação à soma prevista.
+- **Somar produtos sem arredondar por lançamento:** adotada inicialmente na revisão de 23/10, mas superada na homologação do CP4 (CA-01) por introduzir diferença visual entre a soma das linhas exibidas e o total consolidado.
 - **Políticas diferentes entre documentos ou formatos:** fazem o mesmo cálculo ter apresentações incompatíveis. A escolha é HALF_EVEN, sem afirmar que HALF_UP é sempre incorreto em qualquer aplicação.
 - **Inteiros com escala fixa em todos os campos:** exigem convencionar escalas adicionais para fatores e conversões.
 
@@ -37,6 +35,6 @@ Alternativas descartadas:
 
 A política permite conferir cálculos e explicar diferenças visuais sem alterar dados. Exige validar as strings, configurar precisão suficiente e impedir conversões acidentais em clientes e scripts.
 
-Testar conversão, frações, empates e soma de valores exatos. Os tetos de quantidade por fonte precisam de confirmação da regra de negócio antes dos testes de fronteira, mesmo quando já existam valores no código.
+Testar conversão, frações, empates e igualdade exata entre total e recortes. Os tetos de quantidade por fonte (`1.000.000 kWh`, `200.000 L` diesel, `100.000 L` gasolina e `50.000 kg` GLP) e a competência `2025-01..atual` foram homologados no CA-01 do CP4 ([MoSCoW](../backlog/MoSCoW.md#regras-homologadas-do-produto-ca-01-cp4)).
 
 Revisar a política se uma entrada ou metodologia exigir precisão ou apresentação diferente. A mudança deve ser versionada e preservar a interpretação dos snapshots anteriores.

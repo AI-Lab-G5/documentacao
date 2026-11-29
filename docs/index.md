@@ -16,6 +16,7 @@ Este site reúne o produto previsto, seus requisitos, decisões técnicas e evid
 | Operações e dados do contrato pretendido | [Guia da API](api/README.md) e [OpenAPI](api/openapi.yaml) |
 | Condições para concluir uma entrega | [Definition of Done](definition-of-done.md) |
 | Demonstração, evidências e pendências do CP2 | [Conferência do PO](backlog/aceite-cp2-po.md) |
+| Consolidação, homologação e aceite do CP4 | [Aceite do CP4](backlog/aceite-cp4-po.md) |
 
 ## Recorte do MVP
 

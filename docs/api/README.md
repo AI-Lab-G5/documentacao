@@ -2,7 +2,7 @@
 
 A API planejada recebe consumos mensais das lojas, aplica fatores de emissão e preserva os dados necessários para explicar os resultados. Este guia conecta os conceitos do produto às operações da [OpenAPI](openapi.yaml).
 
-**Este é o contrato planejado do MVP.** A aplicação inspecionada utiliza operações e formatos diferentes. O [quadro de divergências](../backlog/rastreabilidade.md#divergencias-entre-as-regras-e-o-codigo) mostra essas diferenças. Exemplos deste guia descrevem o contrato pretendido e não garantem compatibilidade com a API em execução.
+**Este é o contrato planejado do MVP.** A aplicação inspecionada utiliza operações e formatos diferentes. O [quadro de divergências](../backlog/rastreabilidade.md#regras-homologadas-ca-01-e-divergencias-remanescentes) mostra essas diferenças. Exemplos deste guia descrevem o contrato pretendido e não garantem compatibilidade com a API em execução.
 
 ## Identidade e jornadas
 
@@ -37,7 +37,7 @@ Cancelar cria uma revisão `cancelled`, em vez de excluir o registro. O consumo 
 
 Reproduzir `/calculations/{calculationId}/recalculate` utiliza os dados daquele snapshot, mesmo depois de um novo fator, correção ou cancelamento. A resposta apresenta o cálculo recomposto e a diferença em relação ao original, que deve ser zero. Atualizar os resultados dos consumos vigentes exige criar outro cálculo.
 
-Quantidades, fatores e emissões trafegam como texto decimal e são calculados com `Decimal`. Não usar `Number` ou `parseFloat` no frontend para calcular esses valores. Somar valores exatos e arredondar apenas a apresentação, com três casas e `ROUND_HALF_EVEN`. O [ADR-007](../adr/ADR-007-arimetica-decimal.md) explica precisão e diferenças de apresentação.
+Quantidades, fatores e emissões trafegam como texto decimal e são calculados com `Decimal`. Não usar `Number` ou `parseFloat` no frontend para calcular esses valores. Conforme a regra homologada no CA-01 do CP4 ([MoSCoW](../backlog/MoSCoW.md#regras-homologadas-do-produto-ca-01-cp4) e [ADR-007](../adr/ADR-007-arimetica-decimal.md)), cada emissão é arredondada para três casas com `ROUND_HALF_EVEN` no cálculo e os totais somam os valores já arredondados sem divergência visual.
 
 ## Exemplo sintético
 

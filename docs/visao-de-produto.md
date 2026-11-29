@@ -39,11 +39,11 @@ O principal desafio é preservar o significado de um cálculo ao longo do tempo.
 
 Para isso, o produto prevê um **snapshot**: registro preservado das revisões dos consumos, das fontes esperadas em cada loja, das conversões, dos fatores, da metodologia, da autoria, das datas e dos resultados. Reproduzir um snapshot significa usar seus próprios dados e fatores. Calcular novamente os consumos atuais é outra operação e pode produzir um novo snapshot.
 
-Outro desafio é a precisão. O domínio deve usar aritmética decimal, somar valores exatos e arredondar apenas a apresentação. Quando a soma das parcelas exibidas diferir do total exibido, a interface deve explicar a diferença. A regra técnica está no [ADR de aritmética decimal](adr/ADR-007-arimetica-decimal.md).
+Outro desafio é a precisão. O domínio utiliza aritmética decimal (`Decimal`), arredonda cada lançamento em três casas decimais com `ROUND_HALF_EVEN` no cálculo e soma os valores já arredondados na consolidação, evitando diferença visual entre parcelas e total. A regra homologada está no [ADR de aritmética decimal](adr/ADR-007-arimetica-decimal.md).
 
 A coleta deve ser simples para o funcionário, sem exigir conhecimento especializado em carbono. Login individual e identificação da empresa continuam necessários para registrar autoria e impedir acesso a outras redes. A operação usa um único perfil, com as mesmas permissões em todas as lojas da empresa.
 
-O ciclo tem prazo até 05/12/2026 e teto de nuvem de US$ 50. A coleta manual reduz dependências de integrações externas. A seleção dos fatores e suas condições de uso precisam ser conferidas antes de homologar resultados ambientais.
+O ciclo tem prazo até 08/12/2026 e teto de nuvem de US$ 50. A coleta manual reduz dependências de integrações externas. A seleção dos fatores e suas condições de uso precisam ser conferidas antes de homologar resultados ambientais.
 
 ### 1.4 Segmentação de Clientes
 
@@ -114,7 +114,7 @@ Corrigir permite alterar quantidade e medida compatível. Empresa, loja, fonte e
 
 A equipe prepara versões de fatores fora da aplicação. Uma nova versão não altera cálculos salvos com a anterior. PDF e CSV são gerados de forma síncrona a partir do mesmo snapshot. Rastreabilidade permite explicar o número, mas não comprova a veracidade do consumo informado nem constitui certificação.
 
-Quantidade ausente, negativa, não finita, com medida incompatível ou mês inválido deve ser rejeitada antes da gravação. Quantidades, fatores e emissões usam `Decimal` no domínio e texto decimal no JSON e no banco. O total usa valores exatos. A apresentação utiliza três casas decimais e `ROUND_HALF_EVEN`, regra explicada no ADR-007.
+Quantidade ausente, negativa, não finita, com medida incompatível ou mês inválido deve ser rejeitada antes da gravação. Quantidades, fatores e emissões usam `Decimal` no domínio e texto decimal no JSON e no banco. Cada lançamento é arredondado para três casas decimais com `ROUND_HALF_EVEN`, e o total soma essas parcelas sem rearredondamento intermediário, regra explicada no ADR-007.
 
 **Priorização**
 
@@ -160,7 +160,7 @@ A API deve obter a empresa do token, por `tenant_id`, e aceitar o papel `papel=f
 
 O desenho prevê TLS em trânsito, criptografia gerenciada pelo provedor e consultas filtradas e paginadas. Listas usam padrão de 20 e máximo de 100 itens. Totais e mediana consideram o snapshot inteiro autorizado, e não apenas a página exibida. Reenvios de escrita usam `Idempotency-Key` com janela de 24 horas, e correções verificam a revisão-base para evitar sobrescrita concorrente.
 
-O [guia da API](api/README.md) descreve esse contrato planejado. A [rastreabilidade](backlog/rastreabilidade.md) registra as diferenças encontradas no código, incluindo rotas, paginação, acesso ao banco e arredondamento. A presença de configuração de nuvem não comprova implantação ou custo medido. A biblioteca de geração de PDF permanece uma escolha de implementação.
+O [guia da API](api/README.md) descreve esse contrato planejado. A [rastreabilidade](backlog/rastreabilidade.md) registra o estado implementado e as diferenças remanescentes no código, incluindo rotas, paginação legada, histórico de revisões e mapeamento regional. A presença de configuração de nuvem não comprova implantação ou custo medido. A biblioteca de geração de PDF permanece uma escolha de implementação.
 
 ### 2.4 Pesquisa de Mercado e Análise Competitiva
 
@@ -193,7 +193,7 @@ Os marcos abaixo preservam o planejamento acadêmico. A situação da aplicaçã
 | Checkpoint 2 | 01/11 | Cadastro, coleta e cálculo versionado locais. Evidências de acessibilidade, autorização, bloqueio direto ao Firestore, testes de fronteira, matriz e relatório, CI com testes e custo até US$ 5. |
 | Checkpoint 3 | 15/11 | Publicação para conferência de J1–J4, disponibilidade, logs JSON e meta de US$ 0 com as adaptações do [Plano Custo Zero](adr/ADR-009-plano-custo-zero.md). Avaliação de usabilidade prevista nessa etapa. |
 | Checkpoint 4 | 29/11 | Metas de cobertura, Lighthouse e desempenho, verificações de segurança e CI, reversão de implantação ensaiada e relatório de custos. |
-| Demo Day | 05/12 | Homologação das cinco jornadas e apresentação das evidências de reprodução, histórico e relatórios. |
+| Demo Day | 08/12 | Homologação das cinco jornadas e apresentação das evidências de reprodução, histórico e relatórios. |
 
 A revisão de 25/10 concentrou dez issues nas três primeiras jornadas, com uma issue por integrante em cada sprint. Dashboard e exportações permaneceram Must para as semanas 5 a 8. Concorrência de correções, cancelamento com reserva de chave, snapshots completos e idempotência de 24 horas ficaram para a evolução posterior ao aceite mínimo do CP2. O [recorte histórico no backlog](backlog/MoSCoW.md#recorte-de-aceite-do-cp2-01112026) explica essa divisão sem dispensar os critérios restantes do MVP. Exigências do curso continuam sujeitas ao processo com o tutor.
 

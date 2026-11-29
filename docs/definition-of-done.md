@@ -29,7 +29,7 @@ As regras de produto estão no [MoSCoW](backlog/MoSCoW.md), e a [rastreabilidade
 - [ ] Conferir estados de carregamento, vazio, erro e sucesso. Verificar teclado, rótulos e status com texto e ícone além da cor. Ao implementar cancelamento, conferir confirmação e aviso sobre a ausência de reativação.
 - [ ] Validar token Firebase, empresa e papel `funcionario` em cada rota protegida. Testar sem token, expirado, papel incorreto e empresa incorreta. Permitir as unidades da própria empresa.
 - [ ] Conferir as exceções públicas `/healthz` e `/readyz` e o bloqueio direto ao Firestore para clientes anônimos e autenticados.
-- [ ] Usar Decimal e texto decimal para valores do domínio. Preservar valores exatos e aplicar `ROUND_HALF_EVEN` com três casas na apresentação. Não calcular total da rede pela soma de uma página.
+- [ ] Usar Decimal e texto decimal para valores do domínio, aplicando `ROUND_HALF_EVEN` com três casas por lançamento e somando os valores já arredondados na consolidação, conforme o [ADR-007](adr/ADR-007-arimetica-decimal.md). Não calcular total da rede pela soma de uma página.
 - [ ] Guardar os dados exigidos para explicar o cálculo entregue, incluindo consumo, conversão, autoria, datas e valor e versão do fator. Um fator novo não deve alterar um cálculo salvo.
 - [ ] Ao entregar histórico, conferir revisões, motivos, concorrência e preservação de cálculos anteriores. Ao entregar idempotência, testar reenvio e conflito conforme o contrato.
 - [ ] Identificar corretamente fatores sintéticos, preliminares e verificados, com reprodução histórica coerente.
