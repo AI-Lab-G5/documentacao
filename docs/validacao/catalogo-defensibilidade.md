@@ -96,7 +96,7 @@ python -m pytest tests/test_api_revisoes.py -k "correcao_mantem_a_versao_do_fato
 
 ## 5. Limites de interpretação para o Demo Day
 
-Seguindo o protocolo da [seção 4.3 de Validação do problema](validacao-problema-e-defensibilidade.md#como-interpretar-o-resultado):
+Seguindo o protocolo da [seção 4.3 de Validação do problema](validacao-problema-e-defensibilidade.md#43-protocolo-de-demonstracao):
 
 - **O que está comprovado:** o catálogo inicial (`VAL-01`, `VAL-02`) está estruturado com todos os campos obrigatórios, vinculado a testes automatizados reais que passam na suíte (`593 passed`), e a planilha de medição de horas-equipe está pronta para registrar casos inéditos.
 - **O que não está comprovado:** como ambos os casos têm origem documental (0 entrevistas) e não há cronometragem comparativa com outra ferramenta, este artefato **não comprova** validação de mercado nem vantagem competitiva sobre concorrentes.
