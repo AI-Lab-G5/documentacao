@@ -113,6 +113,8 @@ Criar um catálogo de casos de coleta, correção e cálculo, inicialmente limit
 
 Um problema relatado em entrevista só entra no catálogo após consentimento e sem dados identificáveis. Quando a origem for documental, marcar o caso como **hipótese não validada com usuários**. Não contar mudanças de valores de um mesmo exemplo como novos tipos de problema.
 
+O catálogo inicial com os casos `VAL-01` e `VAL-02`, seus testes automatizados vinculados, revisão independente e planilha de registro de esforço (horas-equipe) está publicado em [Catálogo de defensibilidade e medição de esforço (CA-05)](catalogo-defensibilidade.md).
+
 ### 4.2 Métrica da hipótese
 
 **Métrica: tempo para incorporar um novo caso de coleta, correção ou cálculo.** Contar as horas úteis entre a entrega de um caso completo à equipe, com entradas e resultado esperado revisado, e a inclusão de um teste automatizado aprovado, com eventual correção da aplicação e execução dos testes existentes sem novas falhas.
@@ -141,19 +143,6 @@ As responsabilidades abaixo cobrem a validação do MVP completo. A equipe deve 
 | Backend | [Felipe Couto Duque](https://github.com/felipecduque7) |
 | DevOps + QA | [Felipe Moreira da Silva Vieira](https://github.com/Bipelipe) |
 
-| Responsável | Ação | Entrega verificável |
-| --- | --- | --- |
-| Product Owner (PO) | Realizar as 2 entrevistas previstas, obter consentimento, selecionar problemas e confirmar que estão no Must | Síntese sem identificação pessoal e origem dos problemas. Se não houver entrevistas, declarar zero e usar apenas hipóteses documentais |
-| Tech Lead | Conferir as regras de cálculo e os resultados esperados de D01 a D07. Revisar as alterações de Backend e Frontend e resolver dúvidas técnicas | Casos revisados, decisões técnicas registradas e revisão das alterações, respeitando a separação entre autor e revisor |
-| Backend | Implementar domínio e API, com testes unitários e de integração de sua camada. Fornecer dados e resultados ao QA e corrigir o comportamento quando necessário. D04-D07 entram nas respectivas entregas posteriores | Testes automatizados e massas sintéticas com versão do código identificada |
-| Frontend | Preparar formulários, mensagens, correção e cancelamento, consulta de snapshots e origem dos cálculos | Fluxo D04 navegável, versões anterior e atual visíveis. Medir a meta exploratória de origem em 60 segundos e 3 cliques |
-| DevOps + QA | Preparar os 2 casos adicionais e obter a revisão do Tech Lead antes de entregá-los aos implementadores, reservando os 2 dias úteis de execução até 04/12/2026 | Entradas, resultados esperados, origem, revisão e momento de entrega de cada caso |
-| Backend e Frontend | Incorporar os casos adicionais nas respectivas camadas. Registrar o esforço individual e executar os testes aplicáveis | Correções e testes necessários, horas-pessoa e prazo decorrido por caso |
-| DevOps + QA | Preparar ambiente e CI. QA elabora testes de partições e fronteiras, matriz e relatório e executa os testes e fluxos da etapa entregue. DevOps produz prints de calculadora e faturamento e QA guarda resultados e falhas | Ambiente reproduzível, versão implantada, relatório de testes e evidências dos tempos e cliques |
-| Product Owner (PO), com DevOps + QA | Consolidar o esforço de todos os envolvidos e comparar os resultados com os critérios definidos | Quadro de aprovação ou reprovação dos casos e da meta de esforço e prazo |
-
-Os cenários abaixo usam fatores sintéticos e dados isolados, destinados somente a testar o sistema. Um funcionário opera as unidades da própria empresa. Usar outra empresa nas verificações de isolamento. A equipe prepara os fatores fora da aplicação. Não incluir aprovação, fechamento ou reabertura.
-
 | Teste | Procedimento | Resultado esperado |
 | --- | --- | --- |
 | D01. Conversão | Calcular separadamente 1 MWh e 1.000 kWh, com fator sintético de 0,5 kgCO2e/kWh. | Cada cálculo retorna exatamente 500 kgCO2e. |
@@ -169,24 +158,6 @@ D01 a D07 verificam comportamentos técnicos. Sua execução não substitui cobe
 A avaliação metodológica proposta de dez casos de referência, com tolerância de 0,1%, permanece adicional e precisa de confirmação para fontes compatíveis. Ela não comprova inventário completo homologado nem altera a exigência de diferença zero na reprodução de um mesmo cálculo.
 
 No planejamento histórico do CP2, D01 a D03 apoiavam cadastro, coleta e cálculo, junto com os demais testes de teto, mês e medida. D04 a D07 continuavam no MVP, para as entregas posteriores. O roteiro menor de cinco a dez linhas deveria ser preparado e testado pessoalmente pelo PO, incluindo login, cadastro, coleta válida, cálculo versionado, recarga e um erro. Isso não antecipa dashboard ou exportação para aquele checkpoint.
-
-#### Durante o Demo Day
-
-1. **Product Owner (PO) apresenta o catálogo:** mostrar os 7 cenários técnicos e, se executados, os 2 casos adicionais da métrica, distinguindo origem documental de problema relatado em entrevista. Não apresentar casos sintéticos como relatos reais.
-2. **Frontend demonstra D04, com apoio de Backend:** abrir o snapshot antigo, corrigir com motivo e mostrar 50 e 60 kgCO2e nas respectivas versões. Cancelar e conferir os novos totais, preservando os anteriores. Abrir a origem pelo dashboard e medir a meta exploratória de 60 segundos e três cliques. Demonstrar D06 e exportar A em PDF e CSV, conforme D07.
-3. **DevOps + QA executa os testes:** exibir o resultado de D01 a D07 e, se executados, dos 2 casos adicionais na versão identificada. Mostrar também as evidências de reprodução e consistência dos cenários definidos, sem presumir contagem fixa como aprovação. Backend explica os resultados de cálculo e o Tech Lead esclarece as decisões técnicas.
-4. **Product Owner (PO) apresenta a métrica, conferida por DevOps + QA:** informar, para cada caso adicional, origem, esforço em horas-pessoa, prazo decorrido, teste criado e resultado. Comparar os valores obtidos aos limites de 8 horas úteis de esforço e 2 dias úteis de prazo.
-5. **DevOps + QA disponibiliza as evidências:** reunir massas sintéticas, testes, instruções de execução, versão do código e relatório de resultados para reprodução por outra pessoa. O Tech Lead confere as instruções técnicas e o PO verifica que o catálogo não identifica os entrevistados.
-
-#### Como interpretar o resultado
-
-| Resultado observado | Conclusão permitida |
-| --- | --- |
-| Os 7 cenários técnicos passam | O comportamento técnico demonstrado funciona nesses cenários. Isso não comprova defensibilidade |
-| Os 2 casos adicionais passam, dentro dos limites de esforço e prazo, sem novas falhas na suíte | A equipe demonstrou a capacidade de incorporar casos dentro da meta proposta |
-| Algum caso adicional excede o limite ou introduz uma falha | A meta não foi atingida. Registrar a causa e o resultado real antes de corrigir e repetir |
-| Todos os casos têm origem apenas documental | A demonstração é técnica. A relevância dos problemas para os usuários continua não validada |
-| Não há comparação equivalente com outra solução | Não afirmar que a CarbonTrace é mais rápida de adaptar ou difícil de copiar |
 
 ## 5. Conclusão
 

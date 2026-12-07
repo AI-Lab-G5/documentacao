@@ -185,15 +185,11 @@ Em cada consulta, a soma das unidades e a soma dos totais regionais devem ser ig
 | **Tetos de consumo** | `1.000.000 kWh` (eletricidade), `200.000 L` (diesel), `100.000 L` (gasolina) e `50.000 kg` (GLP), aplicados **após conversão** para a unidade-base como filtro contra erro de digitação (alteráveis apenas via nova versão do catálogo). | Homologado conforme catálogo `v1`/`v2` e `backend/app/dominio/calculo.py`. |
 | **Faixa de competência** | Formato `AAAA-MM`, mês `01` a `12`, intervalo válido de **`2025-01` até o mês corrente (`atual`)**. Meses anteriores a `2025-01` (início do catálogo `v1`) ou futuros são rejeitados com HTTP 422. | Homologado conforme `backend/app/dominio/competencia.py`. |
 | **Arredondamento e soma** | `Decimal` no domínio e texto decimal no JSON/Firestore (recusa `float`). Cada lançamento é arredondado para **3 casas decimais** com `ROUND_HALF_EVEN`; a consolidação soma as emissões já arredondadas sem rearredondar no agregado, garantindo igualdade exata `total_kg_co2e == soma(por_unidade) == soma(por_regiao) == soma(por_escopo)`. Desvios da mediana (`abs(desvio) > 50%`) são avaliados **antes** do arredondamento visual de 2 casas do percentual (`±50%` exato não alerta; `±50,001%` alerta). | Homologado e alinhado ao `ADR-009` do CarbonTrace, `calculo.py`, `agregacao.py` (incluindo correção de alerta no commit `59b150d`) e [ADR-007](../adr/ADR-007-arimetica-decimal.md). |
-| **Regra de região** | **Macrorregião IBGE via UF** (`Norte`, `Nordeste`, `Centro-Oeste`, `Sudeste`, `Sul`), derivada da UF cadastrada na unidade (com marcador explícito `--` quando UF ausente). | Homologado no CA-01. Na revisão `211ab60` do CarbonTrace, `snapshots.py` ainda agrupa diretamente por `uf` enquanto a conversão UF → Macrorregião IBGE é concluída em `#34`/`#35` ([rastreabilidade](rastreabilidade.md)). |
+| **Regra de região** | **Macrorregião IBGE via UF** (`Norte`, `Nordeste`, `Centro-Oeste`, `Sudeste`, `Sul`), derivada da UF cadastrada na unidade (com marcador explícito `--` quando UF ausente). | Homologado no CA-01 e implementado em `backend/app/dominio/regioes.py` com cobertura das 27 UFs e fallback `--` ([rastreabilidade](rastreabilidade.md)). |
 
 ### Congelamento do escopo Must do MVP (CP4)
 
-Fica **congelado a partir do CP4 (29/11/2026)** o escopo **Must** do MVP (CT-M01 a CT-M05 e CT-M07 a CT-M12): **nenhuma nova feature entra após o CP4**. O trabalho até o Demo Day (`08/12/2026`) restringe-se a:
-
-- concluir as entregas Must já planejadas e em curso (integração do dashboard J4 na interface `#36`, exportação PDF/CSV `CT-M10` de J5 e alinhamento da regra de Macrorregião IBGE via UF e lacunas contratuais Must aplicáveis);
-- corrigir eventuais defeitos mantendo zero bugs críticos abertos (CA-03);
-- consolidar testes, evidências FinOps, runbook de rollback e documentação de aceite.
+O escopo **Must** do MVP (`CT-M01` a `CT-M05` e `CT-M07` a `CT-M12`) foi congelado no CP4 (29/11/2026) e entregue integralmente na revisão `6dd3933` (`main`), cobrindo as cinco jornadas J1–J5, zero bugs críticos abertos e consolidação completa de QA, FinOps e documentação de encerramento.
 
 ## Should, Could e exclusões
 

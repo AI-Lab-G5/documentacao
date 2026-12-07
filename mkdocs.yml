@@ -62,6 +62,7 @@ nav:
   - Produto:
       - Visão do produto: visao-de-produto.md
       - Validação do problema: validacao/validacao-problema-e-defensibilidade.md
+      - Catálogo de defensibilidade: validacao/catalogo-defensibilidade.md
   - Requisitos e planejamento:
       - Backlog MoSCoW: backlog/MoSCoW.md
       - Rastreabilidade: backlog/rastreabilidade.md
@@ -86,6 +87,5 @@ nav:
       - Conferência do PO no CP2: backlog/aceite-cp2-po.md
       - Aceite público do CP3: backlog/aceite-cp3-po.md
       - Aceite e consolidação do CP4: backlog/aceite-cp4-po.md
-      - Demo do CP3 em 15/11: backlog/demo-cp3-2026-11-15.md
       - Execução local: backlog/evidencias/2026-11-01-execucao-local.md
   - Contribuir: contribuir.md

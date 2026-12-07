@@ -1,110 +1,112 @@
-# API CarbonTrace: contrato-alvo 0.2.0
+# Guia da API CarbonTrace (v0.4.0)
 
-A API planejada recebe consumos mensais das lojas, aplica fatores de emissão e preserva os dados necessários para explicar os resultados. Este guia conecta os conceitos do produto às operações da [OpenAPI](openapi.yaml).
+Este guia documenta a API REST efetivamente implementada e publicada no MVP do CarbonTrace (`AI-Lab-G5/CarbonTrace`, revisão [`6dd3933`](https://github.com/AI-Lab-G5/CarbonTrace/commit/6dd39332bbd4bbd260aecbd40fdd39ce31ad19f9)). A especificação OpenAPI completa do serviço em execução encontra-se em [`docs/api/openapi.yaml`](https://github.com/AI-Lab-G5/CarbonTrace/blob/6dd39332bbd4bbd260aecbd40fdd39ce31ad19f9/docs/api/openapi.yaml) no repositório da aplicação.
 
-**Este é o contrato planejado do MVP.** A aplicação inspecionada utiliza operações e formatos diferentes. O [quadro de divergências](../backlog/rastreabilidade.md#regras-homologadas-ca-01-e-divergencias-remanescentes) mostra essas diferenças. Exemplos deste guia descrevem o contrato pretendido e não garantem compatibilidade com a API em execução.
+- **Base URL de produção:** `https://carbontrace-api-tyn2.onrender.com`
+- **Prefixo de negócio:** `/v1`
+- **Sondas públicas:** `GET /healthz` (saúde do processo e SHA publicado) e `GET /readyz` (prontidão com Firestore)
 
-## Identidade e jornadas
+---
 
-Uma **unidade** (`facility`) é uma loja, filial ou franquia. Cada unidade possui **fontes** (`sources`) vinculadas ao catálogo. Um **lançamento** (`record`) informa o consumo de uma fonte em um mês. Suas **revisões** preservam alterações. Um **cálculo** (`calculation`) guarda um snapshot, isto é, um conjunto preservado de consumos, fatores e resultados. Dashboard e relatórios consultam esse cálculo salvo.
+## 1. Autenticação e isolamento multi-tenant
 
-O prefixo de negócio é `/v1`. As sondas `/healthz` e `/readyz` ficam na raiz e são públicas. As demais operações exigem `Authorization: Bearer <id_token>`. A API verifica o token Firebase e obtém `tenant_id`, a empresa, e `papel=funcionario`, a permissão. O navegador não escolhe outra empresa em parâmetros. `GET /v1/me` devolve `tenantId` e `role` da identidade autenticada.
+Todas as rotas sob `/v1` exigem o cabeçalho `Authorization: Bearer <firebase_id_token>`. A API valida o token via Firebase Admin SDK e extrai as claims `tenant_id` (empresa) e `papel=funcionario`.
 
-| Percurso | Operações previstas, relativas a `/v1` |
-| --- | --- |
-| Conhecer a identidade | `GET /me`. |
-| J1: organizar lojas e fontes | Listar e criar em `/facilities`. Consultar, editar e desativar em `/facilities/{facilityId}`. Listar e vincular fontes em `/facilities/{facilityId}/sources`, desativando por ID. Consultar tipos em `/catalogs/source-types`. |
-| J2: registrar e corrigir consumos | Listar e criar em `/facilities/{facilityId}/records`. Consultar lançamento e `/revisions`. Corrigir em `/correct` e cancelar em `/cancel`. |
-| J3: calcular e conferir | Consultar `/factor-versions`. Criar e consultar `/calculations`. Reproduzir um cálculo em `/calculations/{calculationId}/recalculate`. |
-| J4: acompanhar a rede | Consultar `/dashboard/summary` e `/dashboard/outliers`, informando `calculationId`. |
-| J5: exportar resultados | Enviar `calculationId` e formato a `POST /reports` e receber o arquivo diretamente. |
+- A empresa nunca é aceita por parâmetro de URL ou corpo: todas as leituras e escritas ficam restritas ao `tenant_id` do token em `/tenants/{tenant_id}/...`.
+- As Firestore Security Rules aplicam `deny-all` puro; apenas a API acessa o banco via Admin SDK ([ADR-002](../adr/ADR-002-autenticacao.md)).
 
-O catálogo contém `electricity`, `diesel`, `gasoline` e `lpg`. Eletricidade aceita kWh e MWh e pertence ao Escopo 2. Diesel e gasolina de frota própria aceitam L, e GLP estacionário aceita kg, no Escopo 1. Desativar um vínculo de fonte impede novas coletas, preservando as entradas anteriores.
+---
 
-Há um perfil de funcionário com acesso a todas as unidades da própria empresa. Preparação de contas e publicação de fatores são procedimentos da equipe fora da API. Aprovação, fechamento, auditor temporário e processamento assíncrono de relatórios ficam fora deste contrato.
+## 2. Mapa de endpoints por jornada
 
-## Escrita, revisões e cálculo
+| Jornada / Domínio | Método e rota | Finalidade |
+| --- | --- | --- |
+| **Saúde** | `GET /healthz`, `GET /readyz` | Monitoramento de disponibilidade e prontidão da API. |
+| **Onboarding e Empresas** | `POST /v1/empresas`, `GET /v1/empresas/{codigo}` | Cadastro de empresa com código único (`409` em duplicidade) e consulta. |
+| **Onboarding e Acesso** | `POST /v1/onboarding/resgate`, `GET /v1/onboarding/acesso` | Resgate de convite para vínculo à empresa e verificação do perfil autenticado. |
+| **J1 — Unidades** | `GET /v1/unidades`, `POST /v1/unidades` | Listagem paginada e cadastro de loja com código único, UF e `fontes_esperadas`. |
+| **J1 — Unidades** | `GET /v1/unidades/{unidade_id}`, `PATCH /v1/unidades/{unidade_id}` | Consulta, edição cadastral, atualização de fontes esperadas e desativação lógica (`ativa=false`). |
+| **J1/J3 — Catálogo** | `GET /v1/fontes`, `GET /v1/fontes/versoes`, `GET /v1/fontes/versoes/{versao}` | Consulta das fontes suportadas (`eletricidade`, `diesel`, `gasolina`, `glp`), tetos e versões de fatores (`v1`, `v2`). |
+| **J2 — Coleta** | `GET /v1/consumos`, `POST /v1/consumos`, `GET /v1/consumos/{consumo_id}` | Registro de consumo mensal (cria revisão `1`, retorna `409` se duplicado) e consulta com autoria. |
+| **J2/J3 — Revisões** | `GET /v1/consumos/{consumo_id}/revisoes` | Histórico completo de revisões (`criacao`, `correcao`, `cancelamento`) com autoria, datas e motivos. |
+| **J2/J3 — Revisões** | `POST /v1/consumos/{consumo_id}/corrigir` | Correção retroativa exigindo `motivo` e `revisao_base` (controle otimista `409`), preservando o fator original. |
+| **J2 — Cancelamento** | `POST /v1/consumos/{consumo_id}/cancelar` | Cancelamento lógico com `motivo` e `revisao_base`, excluindo de novos totais sem apagar histórico. |
+| **J3 — Reprodução** | `POST /v1/consumos/{consumo_id}/recalculo` | Reprodução do cálculo com a versão original do fator, confirmando diferença `0.000`. |
+| **J4 — Consolidação** | `POST /v1/snapshots`, `GET /v1/snapshots`, `GET /v1/snapshots/{snapshot_id}` | Geração (com SHA-256 anti-duplicação) e consulta de snapshots imutáveis por competência. |
+| **J4 — Dashboard** | `GET /v1/snapshots/{snapshot_id}/unidades`, `/comparacao`, `GET /v1/agregados`, `GET /v1/consolidado` | Ranking paginado (`20/100`), filtros por Macrorregião IBGE/unidade, mediana e alertas de outlier (`abs(desvio) > 50%`). |
+| **J5 — Exportação** | `GET /v1/snapshots/{snapshot_id}/exportar.csv`, `GET /v1/snapshots/{snapshot_id}/exportar.pdf` | Download síncrono em CSV e PDF a partir do mesmo snapshot preservado. |
 
-Um lançamento lógico é identificado por empresa, loja, fonte e competência, o mês no formato `AAAA-MM`. Tentar criar outro para a mesma combinação retorna HTTP 409. Corrigir é uma operação própria e deve preservar a revisão anterior.
+---
 
-As escritas usam o cabeçalho `Idempotency-Key`. Por 24 horas, reenviar a mesma chave com os mesmos dados retorna o recurso anterior, sem nova revisão. A mesma chave com dados diferentes retorna HTTP 409. O escopo da chave inclui empresa, usuário, operação e recurso.
+## 3. Regras de contrato e precisão
 
-Correção e cancelamento exigem `baseRevision` e `justification`, o motivo. Uma base desatualizada retorna HTTP 409. A consulta da idempotência precede essa validação para reconhecer o reenvio de uma operação já concluída. Corrigir só muda quantidade e medida compatível, mantendo loja, fonte e mês.
+- **Decimais como texto:** quantidades, fatores e emissões trafegam como `string` decimal (ex.: `"1500.5"`). Números `float` JSON são rejeitados com HTTP `422`.
+- **Arredondamento e soma:** `Decimal` no domínio com `ROUND_HALF_EVEN` em **3 casas decimais** por lançamento; agregados somam as parcelas já arredondadas sem novo arredondamento ([ADR-007](../adr/ADR-007-arimetica-decimal.md)).
+- **Competência e tetos:** competência `AAAA-MM` válida de `2025-01` até o mês corrente; tetos mensais aplicados **após conversão** para a unidade-base (`1.000.000 kWh`, `200.000 L` diesel, `100.000 L` gasolina, `50.000 kg` GLP). Zero (`"0"`) é aceito como coleta explícita.
+- **Idempotência:** operações de escrita aceitam o cabeçalho `Idempotency-Key` (janela de 24 h) para evitar duplicidade em reenvios de rede.
+- **Região:** a consolidação agrupa automaticamente as 27 UFs nas 5 **Macrorregiões IBGE** (`Norte`, `Nordeste`, `Centro-Oeste`, `Sudeste`, `Sul`), usando `--` quando ausente.
 
-Cancelar cria uma revisão `cancelled`, em vez de excluir o registro. O consumo deixa de participar de novos totais, mas as revisões e os cálculos anteriores continuam disponíveis. A identificação permanece reservada e não há reativação no MVP. A interface deve explicar a limitação antes de confirmar.
+---
 
-`POST /calculations` usa os consumos vigentes para criar um snapshot com revisões, fontes esperadas, conversões, fatores, metodologia, resultados, autoria e datas. Ausência de fator compatível com a competência retorna HTTP 422, sem gerar resultado válido.
+## 4. Exemplo rápido de fluxo (J2 → J4 → J5)
 
-Reproduzir `/calculations/{calculationId}/recalculate` utiliza os dados daquele snapshot, mesmo depois de um novo fator, correção ou cancelamento. A resposta apresenta o cálculo recomposto e a diferença em relação ao original, que deve ser zero. Atualizar os resultados dos consumos vigentes exige criar outro cálculo.
-
-Quantidades, fatores e emissões trafegam como texto decimal e são calculados com `Decimal`. Não usar `Number` ou `parseFloat` no frontend para calcular esses valores. Conforme a regra homologada no CA-01 do CP4 ([MoSCoW](../backlog/MoSCoW.md#regras-homologadas-do-produto-ca-01-cp4) e [ADR-007](../adr/ADR-007-arimetica-decimal.md)), cada emissão é arredondada para três casas com `ROUND_HALF_EVEN` no cálculo e os totais somam os valores já arredondados sem divergência visual.
-
-## Exemplo sintético
-
-Considere a rede fictícia **Rede Aurora**, com a Loja Centro cadastrada e um vínculo de eletricidade identificado como `src-electricity`. Depois de obter um token da empresa e preparar os fatores de teste, enviar ao contrato planejado:
+### Registrar consumo (`POST /v1/consumos`)
 
 ```http
-POST /v1/facilities/{facilityId}/records
+POST /v1/consumos
 Authorization: Bearer <id_token>
-Idempotency-Key: aurora-centro-outubro-eletricidade
+Idempotency-Key: loja-centro-2026-06-eletricidade
 Content-Type: application/json
 ```
 
 ```json
 {
-  "sourceId": "src-electricity",
-  "period": "2026-10",
-  "quantity": "100",
-  "unit": "kWh"
+  "unidade_id": "unidade-centro",
+  "competencia": "2026-06",
+  "fonte_id": "eletricidade",
+  "quantidade": "1500",
+  "unidade_medida": "kWh"
 }
 ```
 
-`sourceId` identifica a fonte vinculada à loja. Ele não é um nome arbitrário nem o tipo do catálogo. Com fator **sintético** A de 0,5 kgCO2e/kWh, o cálculo do consumo produz 50 kgCO2e. Para salvar o cálculo da rede, usar `POST /v1/calculations` com `{"period":"2026-10"}` e guardar seu ID.
-
-Se a coleta correta era 120 kWh, enviar ao endpoint de correção do lançamento, com outra chave de idempotência:
+### Corrigir lançamento preservando histórico (`POST /v1/consumos/{consumo_id}/corrigir`)
 
 ```json
 {
-  "baseRevision": 1,
-  "quantity": "120",
-  "unit": "kWh",
-  "justification": "Conferência da conta de eletricidade"
+  "quantidade": "1000",
+  "unidade_medida": "kWh",
+  "motivo": "Conferência da fatura de energia",
+  "revisao_base": 1
 }
 ```
 
-Um novo cálculo com o mesmo fator A produz 60 kgCO2e. O snapshot anterior deve continuar em 50. Disponibilizar fator sintético B de 0,6 não muda o cálculo salvo com A. Os fatores deste exemplo servem somente para testar o comportamento.
+### Consolidar snapshot e exportar (`J4` / `J5`)
 
-Cancelar utiliza `baseRevision` e `justification`. A confirmação da interface e a criação da revisão cancelada não apagam snapshots anteriores.
+```http
+POST /v1/snapshots
+Authorization: Bearer <id_token>
+Content-Type: application/json
 
-## Leitura, mediana e relatórios
-
-Listas utilizam cursor, padrão de 20 e máximo de 100 itens, com `nextCursor` para continuar a consulta. A empresa do token restringe todas as leituras. Os filtros de mês e unidade não podem ampliar esse acesso.
-
-Total e mediana consideram o snapshot inteiro autorizado. Uma página da tabela não define o total da rede. Consumos ausentes aparecem como pendências, enquanto zero explícito conta como informação coletada.
-
-A comparação inclui somente lojas ativas, com ao menos uma fonte esperada e coleta completa no snapshot. Com três ou mais lojas elegíveis e mediana positiva, calcular `desvio = (valor − mediana) / mediana × 100`. Há alerta quando `abs(desvio) > 50`, antes de arredondar a apresentação. Igualdade a 50% não alerta. Retornar `insufficient_sample` ou `zero_median` quando não for possível classificar. O ranking compara emissões absolutas, sem normalização por área.
-
-Para exportar, enviar a `POST /v1/reports`:
-
-```json
-{"calculationId":"calc-A","format":"pdf"}
+{"competencia": "2026-06"}
 ```
 
-Repetir com `"format":"csv"` deve produzir arquivo dos mesmos dados. A resposta é binária síncrona, com tipo e nome de arquivo coerentes. Não há job ou URL de download obrigatórios. Incluir revisões, fatores, metodologia, autores, datas, pendências e identificação de fatores preliminares. O relatório não exige período fechado e não constitui certificação.
+```http
+GET /v1/snapshots/{snapshot_id}/exportar.pdf
+GET /v1/snapshots/{snapshot_id}/exportar.csv
+```
 
-## Erros e verificação
+---
 
-| HTTP | Significado no contrato |
+## 5. Códigos de resposta HTTP
+
+| Código | Significado |
 | --- | --- |
-| 401 | Token ausente, inválido ou expirado. |
-| 403 | Identidade sem empresa ou papel permitido. |
-| 404 | Recurso inexistente ou pertencente a outra empresa, sem revelar sua existência. |
-| 409 | Duplicidade de lançamento, revisão-base desatualizada ou conflito de chave de idempotência. |
-| 422 | Dados inválidos, precisão não suportada, medida incompatível ou fator inadequado ou ausente. |
-| 503 | Dependência necessária indisponível na consulta de prontidão. |
+| `200` / `201` | Operação concluída ou recurso criado com sucesso. |
+| `401` | Token ausente, inválido ou expirado. |
+| `403` | Identidade sem `tenant_id` ou `papel` permitido. |
+| `404` | Recurso inexistente ou pertencente a outra empresa (isolamento multi-tenant). |
+| `409` | Duplicidade de código/lançamento, `revisao_base` desatualizada ou conflito de `Idempotency-Key`. |
+| `422` | Erro de validação (competência fora da faixa, `float` JSON, negativo, unidade incompatível ou acima do teto). |
+| `503` | Dependência indisponível em `/readyz`. |
 
-Testar zero, ausência, negativo, teto concreto, unidades, mês, reenvio e acesso indevido. A definição de tetos e limites aplicáveis precisa de confirmação de TL e Backend com PO. As Rules devem bloquear acesso direto ao Firestore, conforme o [ADR-002](../adr/ADR-002-autenticacao.md). A API precisa autorizar suas próprias operações, pois o Admin SDK ignora essas regras.
-
-Validar o documento com `npx @redocly/cli lint docs/api/openapi.yaml` na raiz deste repositório. Conferir referências, exemplos e compatibilidade dos schemas. Para demonstrar a API, executar testes contra o contrato efetivamente implementado e identificado. Validar o YAML não demonstra que o backend oferece essas operações.
-
-O planejamento histórico do CP2 exigia o núcleo de cadastro, coleta e cálculo. A janela de 24 horas, revisões completas e snapshots da rede permaneciam para evolução posterior. Esse registro está no [MoSCoW](../backlog/MoSCoW.md#recorte-de-aceite-do-cp2-01112026), sem alterar o contrato completo aqui descrito.
+> O arquivo histórico [openapi.yaml](openapi.yaml) neste repositório de documentação é preservado como referência da especificação inicial; para validação e integração com o serviço publicado, utilize a OpenAPI sincronizada v0.4.0 no repositório [CarbonTrace](https://github.com/AI-Lab-G5/CarbonTrace/blob/6dd39332bbd4bbd260aecbd40fdd39ce31ad19f9/docs/api/openapi.yaml).
